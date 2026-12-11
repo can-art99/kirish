@@ -664,7 +664,7 @@ const LEVELS=[
  {r:'Panayır',n:'Balonlar',kind:'balloons',d:28,w:.4,st:[5,7,8.5],tip:'Balonlar hafifçe sallanıyor. Patlatan atış 10 puan.'},
  {r:'Panayır',n:'Sallanan hedef',kind:'swing',d:26,w:0,st:[4.5,6.5,8],tip:'Küçük hedef ipte sallanıyor. Anı kolla.'},
  {r:'Panayır',n:'Uzak bardaklar',kind:'cups',d:38,w:.8,st:[4.5,6.5,8]},
- {r:'Ay ışığı',n:'Elma',kind:'apple',d:26,w:0,st:[4,6,7.5],tip:'Direğin tepesindeki elmayı vur.'},
+ {r:'Ay ışığı',n:'Elma',kind:'apple',d:26,w:0,st:[4,6,7.5],tip:'Tek ok hakkın var: direğin tepesindeki elmayı vur.'},
  {r:'Ay ışığı',n:'Bardak kulesi',kind:'tower',d:32,w:.6,st:[4.5,6.5,8],tip:'Alttan vurursan üsttekiler de devrilir.'},
  {r:'Ay ışığı',n:'Rüzgârda balonlar',kind:'balloons',d:36,w:1.5,drift:1,st:[4,6,7.5]},
  {r:'Ay ışığı',n:'Karma',kind:'mix',d:34,w:.6,ob:[{x:0,f:.55,r:.5}],st:[4,6,7.5],tip:'Ağacın ardında bardaklar ve balonlar. Falso serbest.'}];
@@ -681,7 +681,7 @@ const PR={stars:[],coins:0,up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[]
 try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.own,o.own||{});}}catch(e){}
 const save=()=>{try{localStorage.setItem('kiris-prog',JSON.stringify(PR));}catch(e){}};
 const U=k=>PR.up[k]||0;
-const VMAX=()=>60+U('pow')*5,ARROWS=()=>3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
+const VMAX=()=>60+U('pow')*5,ARROWS=()=>L().kind==='apple'?1:3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
 let germeH=null,germeDone=false,germeTop=0,germeRise=0,shots=[],drawT0=0,falsoT=0,lvl=0,state='menu',shot=0,lScore=0,streak=0,curve=0,firstShot=true,prevPanel='menu';
 let draw=0,tDraw=0,aimYaw=0,hold=0,sway=0,pD=null,wind=0,lastCreak=0;
 let cur=null,F=null,stuck=[],ts=1,resT=0,vib=0,vibT=0,wob=0,wobV=0,recoil=0,WT=0,T=0,shake=0,shockT=-1,introT=0;
