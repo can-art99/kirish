@@ -74,12 +74,24 @@ let vlocs = (await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreVersionLoc
 for (const loc of Object.keys(TEXT)) {
   const attrs = { description: TEXT[loc].description, keywords: TEXT[loc].keywords, promotionalText: TEXT[loc].promotionalText, ...COMMON };
   let l = vlocs.find((x) => x.attributes.locale === loc);
-  if (DRY) { console.log(`[${loc}] ${l ? 'var' : 'oluşturulacak'}`); continue; }
+  if (DRY) {
+    if (!l) { console.log(`[${loc}] dil YOK`); continue; }
+    const x = l.attributes, sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`))?.data || [];
+    console.log(`[${loc}] açıklama:${(x.description || '').length} kr, anahtar:${x.keywords ? 'var' : 'YOK'}, tanıtım:${x.promotionalText ? 'var' : 'YOK'}, destek:${x.supportUrl ? 'var' : 'YOK'}, görseller: ${sets.map((t) => t.attributes.screenshotDisplayType + '=' + (t.relationships?.appScreenshots?.data?.length ?? '?')).join(', ') || 'YOK'}`);
+    continue;
+  }
   if (l) { const r = await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: attrs } }); console.log(r ? `✓ [${loc}] açıklama, anahtar kelime, tanıtım metni, destek adresi` : `✗ [${loc}] sürüm metinleri`); }
   else { const r = await api('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale: loc, ...attrs }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } }); console.log(r ? `✓ [${loc}] dil eklendi ve dolduruldu` : `✗ [${loc}] dil eklenemedi`); if (r) vlocs.push(r.data); }
 }
 if (!DRY) { const r = await api('PATCH', `/v1/appStoreVersions/${ver.id}`, { data: { type: 'appStoreVersions', id: ver.id, attributes: { copyright: '2026 Kirish' } } }); console.log(r ? '✓ telif: 2026 Kirish' : '✗ telif'); }
 
+if (DRY) {
+  const bd = await api('GET', `/v1/appStoreVersions/${ver.id}/build`);
+  console.log('Sürüme bağlı build:', bd?.data ? bd.data.attributes.version : 'YOK', '· telif:', ver.attributes.copyright || 'YOK');
+  const rev = await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`);
+  const r = rev?.data?.attributes; console.log('İnceleme bilgisi:', r ? `${r.contactFirstName || '-'} ${r.contactLastName || '-'}, tel:${r.contactPhone ? 'var' : 'YOK'}, e-posta:${r.contactEmail ? 'var' : 'YOK'}, giriş gerekli:${r.demoAccountRequired}` : 'YOK');
+  const pr = await api('GET', `/v1/apps/${app.id}/appPriceSchedule`); console.log('Fiyat planı:', pr?.data ? 'var' : 'YOK');
+}
 // --- Uygulama bilgisi: ad, alt başlık, gizlilik, kategori
 const infos = await api('GET', `/v1/apps/${app.id}/appInfos`);
 const info = (infos?.data || []).find((i) => !['READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'].includes(i.attributes.appStoreState || i.attributes.state)) || infos?.data?.[0];
@@ -87,7 +99,7 @@ const ilocs = (await api('GET', `/v1/appInfos/${info.id}/appInfoLocalizations`))
 for (const loc of Object.keys(TEXT)) {
   const attrs = { subtitle: TEXT[loc].subtitle, privacyPolicyUrl: PRIVACY };
   const l = ilocs.find((x) => x.attributes.locale === loc);
-  if (DRY) continue;
+  if (DRY) { console.log(`[${loc}] ad:${l?.attributes.name || 'YOK'}, alt başlık:${l?.attributes.subtitle || 'YOK'}, gizlilik:${l?.attributes.privacyPolicyUrl ? 'var' : 'YOK'}`); continue; }
   if (l) { const r = await api('PATCH', `/v1/appInfoLocalizations/${l.id}`, { data: { type: 'appInfoLocalizations', id: l.id, attributes: attrs } }); console.log(r ? `✓ [${loc}] alt başlık ve gizlilik adresi` : `✗ [${loc}] alt başlık`); }
   else { const r = await api('POST', '/v1/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale: loc, name: app.attributes.name, ...attrs }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } }); console.log(r ? `✓ [${loc}] uygulama bilgisi eklendi` : `✗ [${loc}] uygulama bilgisi`); }
 }
