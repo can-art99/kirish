@@ -1,0 +1,25 @@
+name: App Store sayfası
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Sadece raporla (değiştirme)'
+        default: 'false'
+      shots:
+        description: 'Ekran görüntülerini de yükle'
+        default: 'true'
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node mobile/asc-meta.mjs ${{ github.event.inputs.dry == 'true' && '--dry' || '' }} ${{ github.event.inputs.shots == 'false' && '--no-shots' || '' }}
