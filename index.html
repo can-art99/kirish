@@ -667,8 +667,11 @@ const LEVELS=[
  {r:'Ay ışığı',n:'Elma',kind:'apple',d:26,w:0,st:[4,6,7.5],tip:'Tek ok hakkın var: direğin tepesindeki elmayı vur.'},
  {r:'Ay ışığı',n:'Bardak kulesi',kind:'tower',d:32,w:.6,st:[4.5,6.5,8],tip:'Alttan vurursan üsttekiler de devrilir.'},
  {r:'Ay ışığı',n:'Rüzgârda balonlar',kind:'balloons',d:36,w:1.5,drift:1,st:[4,6,7.5]},
- {r:'Ay ışığı',n:'Karma',kind:'mix',d:34,w:.6,ob:[{x:0,f:.55,r:.5}],st:[4,6,7.5],tip:'Ağacın ardında bardaklar ve balonlar. Falso serbest.'}];
-const KIND_TAG={cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
+ {r:'Ay ışığı',n:'Karma',kind:'mix',d:34,w:.6,ob:[{x:0,f:.55,r:.5}],st:[4,6,7.5],tip:'Ağacın ardında bardaklar ve balonlar. Falso serbest.'},
+ {r:'Seken toplar',n:'Zıp zıp',kind:'bounce',d:22,w:0,hop:[1.8,1],st:[4,6,8],tip:'Toplar arada bir zıplıyor. Havadayken vur: 10 puan, yerdeyken 4.'},
+ {r:'Seken toplar',n:'Yüksek sekiş',kind:'bounce',d:26,w:.3,hop:[1.8,.8],st:[4,6,8],tip:'Daha yükseğe ve daha sık sekiyorlar.'},
+ {r:'Seken toplar',n:'Hızlı toplar',kind:'bounce',d:30,w:.5,hop:[1.3,.6],st:[4,6,7.5],tip:'Kısa ve hızlı zıplamalar. Zamanlamana güven.'}];
+const KIND_TAG={bounce:'seken top',cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
 const UPS=[
  {k:'pow',n:'Güçlü kiriş',d:'Ok daha hızlı ve daha düz gider'},
  {k:'stb',n:'Denge',d:'Oklar nişan aldığın yerden daha az sapar'},
@@ -681,7 +684,7 @@ const PR={stars:[],coins:0,up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[]
 try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.own,o.own||{});}}catch(e){}
 const save=()=>{try{localStorage.setItem('kiris-prog',JSON.stringify(PR));}catch(e){}};
 const U=k=>PR.up[k]||0;
-const VMAX=()=>60+U('pow')*5,ARROWS=()=>L().kind==='apple'?1:3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
+const VMAX=()=>60+U('pow')*5,ARROWS=()=>L().kind==='apple'?1:L().kind==='bounce'?3:3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
 let germeH=null,germeDone=false,germeTop=0,germeRise=0,shots=[],drawT0=0,falsoT=0,lvl=0,state='menu',shot=0,lScore=0,streak=0,curve=0,firstShot=true,prevPanel='menu';
 let draw=0,tDraw=0,aimYaw=0,hold=0,sway=0,pD=null,wind=0,lastCreak=0;
 let cur=null,F=null,stuck=[],ts=1,resT=0,vib=0,vibT=0,wob=0,wobV=0,recoil=0,WT=0,T=0,shake=0,shockT=-1,introT=0;
@@ -724,6 +727,7 @@ const RICON={'Açıklık':'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#
  'Sık orman':'<path d="M12 3l5 7h-2.5l4 6H5.5l4-6H7z" fill="#1c2846"/><path d="M12 16v5" stroke="#1c2846" stroke-width="2.4"/>',
  'Gece':'<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#1c2846"/>',
  'Panayır':'<path d="M6.5 6h11l-1.6 14H8.1z" fill="#1c2846"/><path d="M6 6h12" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/>',
+ 'Seken toplar':'<circle cx="12" cy="9" r="5.5" fill="#1c2846"/><path d="M5 20.5h14" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/><path d="M8 17.5h8" stroke="#1c2846" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
  'Ay ışığı':'<path d="M13.5 4a7.5 7.5 0 1 0 6.5 11.3A6 6 0 0 1 13.5 4z" fill="#1c2846"/><path d="M19 3.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#1c2846"/>'};
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#d8deee"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#d8deee" stroke-width="2.4"/><circle cx="12" cy="15.5" r="1.6" fill="#16224a"/></svg>';
 const STAR_ON='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="#ffc94d"/></svg>',
@@ -850,6 +854,13 @@ function buildSmalls(){while(smG.children.length)smG.remove(smG.children[0]);sma
    g.position.set(x,h,-d+((i%2)?.6:-.4));smG.add(g);smalls.push({type:'balloon',m:g,r:.47,alive:true,col,bx:x,by:h,ph:i*1.7});});
   const stake=new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.14),woodD);stake.position.set(l.kind==='mix'?2:0,.25,-d);smG.add(stake);}
  if(l.kind==='mix'){const tb=addTable(2.2,-1.6);smalls.push(...addCups(tb,[-.6,0,.6].map(x=>[x,0])));}
+ if(l.kind==='bounce'){const cols=[[0xff7a6b,0xfff3e0],[0x5fd3c6,0xfff3e0],[0xffc94d,0x6f5bd6]];
+  [-2.6,0,2.6].forEach((x,i)=>{const g=new THREE.Group(),[c1,c2]=cols[i];const r=.55;
+   const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),mat(c1));g.add(ball);
+   const band=new THREE.Mesh(new THREE.TorusGeometry(r*.98,.09,6,18),mat(c2));band.rotation.y=Math.PI/2;g.add(band);
+   const band2=new THREE.Mesh(new THREE.TorusGeometry(r*.98,.09,6,18),mat(c2));band2.rotation.x=Math.PI/2;g.add(band2);
+   const sh=new THREE.Mesh(new THREE.CircleGeometry(r*.9,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,.03,-d);smG.add(sh);
+   g.position.set(x,r,-d);smG.add(g);smalls.push({type:'ball',m:g,sh,r:r+.06,alive:true,x,t:-(i*.7+.4),up:l.hop[0],rest:l.hop[1],h:3.2+i*.4,rad:r});});}
  if(l.kind==='apple'){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.2,7),woodD);post.position.set(0,1.1,-d);smG.add(post);
   const ap=new THREE.Group();ap.scale.setScalar(1.3);const a=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),mat(0xd8382c,{flatShading:false,roughness:.4}));ap.add(a);
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.01,.012,.08,4),woodD);stem.position.y=.15;ap.add(stem);const lf=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),mat(0x5d9a40));lf.scale.set(1.4,.3,.7);lf.position.set(.05,.17,0);ap.add(lf);
@@ -865,12 +876,14 @@ const segDist=(a,b,c)=>{const ab=b.clone().sub(a),t=clamp(c.clone().sub(a).dot(a
 function smallHit(a,b){for(const o of smalls){if(!o.alive)continue;
  if(o.type==='disc'){const la=o.m.worldToLocal(a.clone()),lb=o.m.worldToLocal(b.clone());if(la.z>.03&&lb.z<=.03){const k=(la.z-.03)/(la.z-lb.z),x=lerp(la.x,lb.x,k),y=lerp(la.y,lb.y,k),r=Math.hypot(x,y);
    if(r<=.58){const i=[.55,.44,.33,.22,.11].reduce((q,rr,j)=>r<=rr?j:q,-1);return {o,base:i<0?1:PTS[i],pos:o.m.localToWorld(V(x,y,.05))};}}continue;}
- const c=o.m.getWorldPosition(V(0,0,0));if(segDist(a,b,c)<o.r)return {o,base:10,pos:c};}return null;}
+ const c=o.m.getWorldPosition(V(0,0,0));if(segDist(a,b,c)<o.r)return {o,base:o.type==='ball'?(c.y>o.rad+.5?10:4):10,pos:c};}return null;}
 function hitSmall(o,pos,dir,base){const l=L();
  if(o.type==='cup'){o.alive=false;scene.attach(o.m);o.m.attach(F.a);F.a.position.addScaledVector(o.m.worldToLocal(dir.clone().add(o.m.position)).normalize(),0);
   falling.push({m:o.m,v:dir.clone().multiplyScalar(4.5).add(V(0,2.2,0)),w:V(rnd(-7,7),rnd(-3,3),rnd(-7,7))});
   if(l.kind==='tower')smalls.forEach(q=>{if(q.alive&&q.type==='cup'&&q.row>o.row&&Math.abs(q.x-o.x)<.4){q.alive=false;scene.attach(q.m);falling.push({m:q.m,v:V(rnd(-1,1),1,rnd(-1.5,.5)),w:V(rnd(-5,5),rnd(-2,2),rnd(-5,5))});}});
   sfx.clink();play('saplanma',.6,1.25);burst(pos,0xf4f0e6,10,2,3);}
+ else if(o.type==='ball'){o.alive=false;o.sh.visible=false;scene.attach(o.m);falling.push({m:o.m,v:dir.clone().multiplyScalar(6).add(V(0,3.5,0)),w:V(rnd(-8,8),rnd(-4,4),rnd(-8,8))});
+  loose.push({a:F.a,v:F.vel.clone().multiplyScalar(.5)});sfx.thunk();play('saplanma',.7,1.3);burst(pos,0xffffff,14,2.2,3);if(base===10){burst(pos,0xffd166,18,3,4);play('tam-isabet',.8);shake=Math.max(shake,.35);}}
  else if(o.type==='balloon'){o.alive=false;o.m.visible=false;burst(pos,o.col,22,3,3);burst(pos,0xffffff,6,2,2);sfx.pop();loose.push({a:F.a,v:F.vel.clone()});}
  else if(o.type==='apple'){o.alive=false;F.a.attach(o.m);sfx.clink();play('saplanma',.8,1.1);burst(pos,0xf2e6c0,10,1.6,2.5);loose.push({a:F.a,v:F.vel.clone()});}
  else{o.m.attach(F.a);play('saplanma',1,base===10?1.05:1)||sfx.thunk();if(base===10)bullseye();}
@@ -878,7 +891,11 @@ function hitSmall(o,pos,dir,base){const l=L();
  FX.hit={w:pos.clone(),p:base,t0:T};F.res={type:'hit',at:pos.clone()};haptic(base===10?[30,20,60]:15);endShot(base,'');}
 function updSmalls(dt){const l=L();if(!l.kind)return;
  smalls.forEach(o=>{if(o.type==='balloon'&&o.alive){o.m.position.y=o.by+Math.sin(WT*1.3+o.ph)*.22;o.m.position.x=o.bx+Math.sin(WT*.5+o.ph)*(l.drift?1.1:.25)+(l.drift?wind*.4:0);o.m.rotation.z=Math.sin(WT*.9+o.ph)*.08;}
-  if(o.type==='disc')o.piv.rotation.z=Math.sin(WT*1.45)*.5;});
+  if(o.type==='disc')o.piv.rotation.z=Math.sin(WT*1.45)*.5;
+  if(o.type==='ball'&&o.alive){o.t+=dt;const cyc=o.up+o.rest;if(o.t>cyc){o.t-=cyc;o.h=rnd(2.3,3.6);}
+   const ph=o.t>0&&o.t<o.up?o.t/o.up:-1,y=ph<0?0:4*o.h*ph*(1-ph);o.m.position.y=o.rad+y;
+   const sq=ph<0&&o.t>o.up?1:ph>=0&&ph<.08?1-(.08-ph)*2.5:1;o.m.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));o.m.rotation.x+=dt*(ph<0?0:6);
+   const k=1/(1+y*.35);o.sh.scale.setScalar(k);o.sh.material.opacity=.22*k;}});
  for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.v.y-=G*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=f.w.x*dt;f.m.rotation.y+=f.w.y*dt;f.m.rotation.z+=f.w.z*dt;if(f.m.position.y<.14){f.m.position.y=.14;f.v.multiplyScalar(.3);f.v.y=Math.abs(f.v.y)*.3;f.w.multiplyScalar(.5);if(f.v.length()<.3)falling.splice(i,1);}}
  for(let i=loose.length-1;i>=0;i--){const q=loose[i];q.v.y-=G*dt;q.a.position.addScaledVector(q.v,dt);q.a.quaternion.setFromUnitVectors(FWD,q.v.clone().normalize());const tp=q.a.position.clone().addScaledVector(q.v.clone().normalize(),TIP);if(tp.y<ground(tp.x,tp.z)||q.a.position.z<-200)loose.splice(i,1);}}
 function startLevel(i){lvl=i;setEnv(envFor(LEVELS[i]));shot=0;lScore=0;shots=[];streak=0;curve=0;aimYaw=0;clearStuck();buildObstacles();buildSmalls();calcPitch();show(null);state='back';resT=0;
@@ -1003,7 +1020,7 @@ function predict(p0,v,useWind){const P=p0.clone(),W=v.clone(),h=1/90,path=[],ax=
 function aimCam(){const y=aimYaw*.65,s=Math.sin(y),c=Math.cos(y);const bz=4.3+draw*1.1,by=1.95+draw*.1;
  cpD.set(bow.position.x+s*bz,bow.position.y+by,bow.position.z+c*bz);clD.set(bow.position.x-s*33,1.2,bow.position.z-c*33);
  if(sway>.5){cpD.x+=rnd(-1,1)*.01*sway;cpD.y+=rnd(-1,1)*.01*sway;}}
-function aimHeight(){const l=L();smG.updateMatrixWorld(true);if(l.kind&&smalls.length){let y=0,n=0;smalls.forEach(o=>{if(!o.alive)return;y+=o.m.getWorldPosition(V(0,0,0)).y;n++;});if(n)return y/n;}
+function aimHeight(){const l=L();smG.updateMatrixWorld(true);if(l.kind==='bounce')return 1.6;if(l.kind&&smalls.length){let y=0,n=0;smalls.forEach(o=>{if(!o.alive)return;y+=o.m.getWorldPosition(V(0,0,0)).y;n++;});if(n)return y/n;}
  placeTarget();return tgt.position.y+faceY*tgt.scale.y;}
 function calcPitch(){const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
  pitchL=disc>0?clamp(Math.atan((X-Math.sqrt(disc))/(2*a)),-.05,.35):PITCH;}
