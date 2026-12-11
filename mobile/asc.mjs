@@ -21,9 +21,11 @@ function token() {
   return head + '.' + body + '.' + sig.toString('base64url');
 }
 
-async function api(path) {
+async function api(path, body) {
   const r = await fetch('https://api.appstoreconnect.apple.com' + path, {
-    headers: { Authorization: 'Bearer ' + token() },
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -34,10 +36,12 @@ async function api(path) {
 }
 
 const bid = await api('/v1/bundleIds?filter[identifier]=' + encodeURIComponent(BUNDLE_ID));
-const b = (bid.data || []).find((x) => x.attributes.identifier === BUNDLE_ID);
+let b = (bid.data || []).find((x) => x.attributes.identifier === BUNDLE_ID);
 if (!b) {
-  console.error('Bundle ID bulunamadı: ' + BUNDLE_ID + ' (Apple Developer > Identifiers)');
-  process.exit(1);
+  // Bundle ID yoksa Apple Developer hesabına kaydet (yalnızca tanımlayıcı; incelemeye hiçbir şey gönderilmez)
+  console.error('Bundle ID yok, kaydediliyor: ' + BUNDLE_ID);
+  const made = await api('/v1/bundleIds', { data: { type: 'bundleIds', attributes: { identifier: BUNDLE_ID, name: process.env.APP_NAME || 'Kirish', platform: 'IOS' } } });
+  b = made.data;
 }
 const team = b.attributes.seedId;
 console.error('Bundle ID bulundu, Team ID: ' + team);
