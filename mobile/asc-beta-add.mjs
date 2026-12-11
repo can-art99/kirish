@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID = 'com.canart.kirish', GITHUB_EVENT_PATH } = process.env;
-const GROUP = 'Kirish Test';
+const GROUP = 'Kirish Herkes';
 const IN = (GITHUB_EVENT_PATH ? JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) : {}).inputs || {};
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 const token = () => { const n = Math.floor(Date.now() / 1000), h = b64({ alg: 'ES256', kid: ASC_KEY_ID.trim(), typ: 'JWT' }), b = b64({ iss: ASC_ISSUER_ID.trim(), iat: n, exp: n + 1100, aud: 'appstoreconnect-v1' });
@@ -36,7 +36,7 @@ if (rd) {
   const r = await api('PATCH', `/v1/betaAppReviewDetails/${rd.id}`, { data: { type: 'betaAppReviewDetails', id: rd.id, attributes: a } });
   console.log(r ? `✓ beta inceleme iletişimi (telefon:${phone ? 'girildi' : 'YOK'})` : '✗ beta inceleme iletişimi');
 }
-let g = ((await api('GET', `/v1/apps/${app.id}/betaGroups`))?.data || []).find((x) => x.attributes.name === GROUP);
+let g = ((await api('GET', `/v1/apps/${app.id}/betaGroups`))?.data || []).find((x) => x.attributes.name === GROUP && !x.attributes.isInternalGroup);
 if (!g) { g = (await api('POST', '/v1/betaGroups', { data: { type: 'betaGroups', attributes: { name: GROUP, publicLinkEnabled: true, publicLinkLimitEnabled: false, feedbackEnabled: true }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }))?.data; console.log(g ? '✓ dış grup oluşturuldu: ' + GROUP : '✗ dış grup oluşturulamadı'); }
 else if (!g.attributes.publicLinkEnabled) { await api('PATCH', `/v1/betaGroups/${g.id}`, { data: { type: 'betaGroups', id: g.id, attributes: { publicLinkEnabled: true, publicLinkLimitEnabled: false } } }); }
 if (!g) process.exit(1);
@@ -53,7 +53,8 @@ const tr = locs.find((l) => l.attributes.locale === 'tr');
 if (tr) await api('PATCH', `/v1/betaBuildLocalizations/${tr.id}`, { data: { type: 'betaBuildLocalizations', id: tr.id, attributes: { whatsNew: txt } } });
 else await api('POST', '/v1/betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: 'tr', whatsNew: txt }, relationships: { build: { data: { type: 'builds', id: bd.id } } } } });
 console.log('✓ "Neyi test etmeli" yazıldı');
-const sub = await api('POST', '/v1/betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: bd.id } } } } });
+const prevSub = (await api('GET', `/v1/builds/${bd.id}/betaAppReviewSubmission`))?.data;
+const sub = prevSub ? { data: prevSub } : await api('POST', '/v1/betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: bd.id } } } } });
 console.log(sub ? '✓ BETA incelemesine gönderildi: ' + sub.data.attributes.betaReviewState : '✗ beta incelemesine gönderilemedi (yukarıdaki hataya bak)');
 const gg = (await api('GET', `/v1/betaGroups/${g.id}`))?.data;
 console.log('Herkese açık bağlantı:', gg?.attributes.publicLink || 'beta onayından sonra açılır');
