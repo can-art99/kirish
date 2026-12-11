@@ -149,6 +149,21 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
 @keyframes ring{to{transform:scale(6);opacity:0}}
 #stars span{display:inline-block}
+#end::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(12,10,36,.62);opacity:0;transition:opacity .5s;pointer-events:none}
+#end.intro::before{opacity:1}
+#end .ehead{display:flex;flex-direction:column;align-items:center;gap:16px;transition:transform .65s cubic-bezier(.5,0,.15,1)}
+#end.intro .ehead{transform:translateY(var(--dy,24vh)) scale(1.3)}
+#end .rest{display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .45s .2s,transform .55s .15s cubic-bezier(.3,1.3,.5,1)}
+#end.intro .rest{opacity:0;transform:translateY(28px);pointer-events:none}
+#end.nt .ehead,#end.nt .rest,#end.nt::before{transition:none}
+#endT.pill{display:inline-flex;align-items:center;gap:9px;font-size:23px;padding:9px 20px 9px 12px;border-radius:999px;background:#ffd166;color:#2a1a55;box-shadow:0 5px 0 #d49a32,0 12px 30px rgba(0,0,0,.35)}
+#endT.pill svg{width:26px;height:26px;flex:none}
+#stars{display:flex;gap:12px;justify-content:center;letter-spacing:0}
+#stars .st{width:54px;height:54px;display:block;overflow:visible}
+#stars .st path{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.38);stroke-width:1.5;stroke-linejoin:round;transition:fill .12s,stroke .12s}
+#stars .st.on path{fill:#ffd166;stroke:#fff1c4}
+#stars .st.pop{animation:sFill .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes sFill{0%{transform:scale(.35) rotate(-25deg)}55%{transform:scale(1.32) rotate(6deg)}100%{transform:none}}
 #stars.pop span:not(.o){animation:starPop .55s cubic-bezier(.3,1.6,.5,1) backwards}
 @keyframes starPop{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}
 .earn{font-size:22px;font-weight:600;color:#ffd166;min-height:28px}
@@ -338,12 +353,13 @@ body.tut #hint{visibility:hidden}
   </div>
 </div>
 <div class="panel hide" id="end">
-  <h2 id="endT"></h2>
-  <div id="stars"></div>
+  <div class="ehead" id="ehead"><h2 id="endT"></h2><div id="stars"></div></div>
+  <div class="rest">
   <div class="earn" id="endCoins"></div>
   <p id="endS"></p>
   <div class="btns"><button class="sec" id="again">Tekrar</button><button id="next">Sonraki</button></div>
   <div class="btns"><button class="link" data-go="shop">Ekipman</button><button class="link" data-go="map">Harita</button></div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -652,7 +668,7 @@ function drawThumb(k,v,cv){const key=k+':'+v,ctx=cv.getContext('2d');if(thumbCac
   document.querySelectorAll('canvas.th[data-k="'+k+'"][data-v="'+v+'"]').forEach(c2=>{const x=c2.getContext('2d');x.clearRect(0,0,168,168);x.drawImage(off,0,0);});}).catch(()=>{});}
 function burstAt(el,n){const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,B=$('#burst');let h='<b style="left:'+x+'px;top:'+y+'px"></b>';
  for(let i=0;i<(n||16);i++){const a=Math.random()*6.283,d=50+Math.random()*80;h+='<i class="'+(i%3?'':'sp')+'" style="left:'+x+'px;top:'+y+'px;--x:'+Math.cos(a)*d+'px;--y:'+(Math.sin(a)*d-20)+'px;animation-delay:'+(Math.random()*.08)+'s"></i>';}
- B.insertAdjacentHTML('beforeend',h);setTimeout(()=>{B.innerHTML='';},900);}
+ const w=document.createElement('div');w.innerHTML=h;B.appendChild(w);setTimeout(()=>w.remove(),900);}
 function coinBump(){['#coins1','#coins2'].forEach(q=>{const c=$(q);if(!c)return;c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');});}
 function buySfx(){if(!AC)return;if(play('para',.75))return;[523,659,784,1047].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.06;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(MG||AC.destination);o.start(t);o.stop(t+.4);});noise('highpass',4000,.7,.06,.25);}
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shopTab=b.dataset.t;renderItems();});
@@ -1136,18 +1152,31 @@ function confetti(n){const c=$('#conf'),dp=Math.min(2,devicePixelRatio||1);c.wid
   if(CONF.p.length)requestAnimationFrame(step);else{CONF.on=false;c.style.display='none';}};
  requestAnimationFrame(step);}
 function starTone(f,v=.2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(MG||AC.destination);o.start(t);o.stop(t+.55);}
-function celebrate(st,prev,earn){const t=$('#endT'),S=$('#stars'),E=$('#endCoins');t.classList.remove('win','shake');S.classList.remove('pop');void t.offsetWidth;
- S.querySelectorAll('span:not(.o)').forEach((sp,i)=>{sp.style.animationDelay=(.25+i*.28)+'s';});
- if(st>0){t.classList.add('win');S.classList.add('pop');const fan=play('zafer',.55);confetti(st===3?150:st===2?100:60);haptic([20,40,20,40,60]);
-  for(let i=0;i<st;i++)setTimeout(()=>starTone([660,880,1175][i],fan?.07:.2),250+i*280);
-  if(st===3&&!fan)setTimeout(()=>sfx.chime(),250+3*280);if(st>prev&&prev>0)setTimeout(()=>toast('Yeni yıldız!','Rekorun yükseldi'),1500);}
- else t.classList.add('shake');
- const t0=performance.now(),D=900+Math.min(900,earn*6);E.textContent='+0 altın';
- const tick=now=>{const k=Math.min(1,(now-t0-500)/D);if(k>0)E.textContent='+'+Math.round(earn*(1-Math.pow(1-k,3)))+' altın';if(k<1)requestAnimationFrame(tick);else if(earn>0)burstAt(E,10);};
- requestAnimationFrame(tick);}
+const STAR_SVG='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.95 6.5.82-4.8 4.5 1.24 6.45L12 17.2l-5.79 3.12 1.24-6.45-4.8-4.5 6.5-.82z"/></svg>';
+const CHECK_SVG='<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#2a1a55"/><path d="M7.5 13.4l3.6 3.5 7.4-7.6" fill="none" stroke="#ffd166" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let endTm=[],endFin=null;
+function celebrate(st,prev,earn){const P=$('#end'),t=$('#endT'),S=$('#stars'),E=$('#endCoins'),H=$('#ehead');
+ endTm.forEach(clearTimeout);endTm=[];t.classList.remove('win','shake');E.textContent='';
+ const sp=[...S.querySelectorAll('.st')];let coinsOn=false;
+ const coins=()=>{if(coinsOn)return;coinsOn=true;const t0=performance.now(),D=900+Math.min(900,earn*6);E.textContent='+0 altın';
+  const tick=now=>{const k=Math.min(1,(now-t0)/D);E.textContent='+'+Math.round(earn*(1-Math.pow(1-k,3)))+' altın';if(k<1)requestAnimationFrame(tick);else if(earn>0){burstAt(E,10);haptic(12);}};requestAnimationFrame(tick);};
+ const T=(f,ms)=>endTm.push(setTimeout(f,ms));
+ if(!st){P.classList.remove('intro');void t.offsetWidth;t.classList.add('shake');haptic(30);T(coins,350);endFin=null;return;}
+ // intro: title pill and empty stars sit mid-screen, then fill one by one and rise to the top
+ P.classList.add('nt');P.classList.remove('intro');const r=H.getBoundingClientRect();
+ P.style.setProperty('--dy',Math.round(innerHeight*.42-(r.top+r.height/2))+'px');P.classList.add('intro');void P.offsetWidth;P.classList.remove('nt');
+ void t.offsetWidth;t.classList.add('win');const fan=play('zafer',.55);haptic(14);
+ let filled=0;const fill=i=>{const e=sp[i];if(!e||e.classList.contains('on'))return;e.classList.add('on','pop');filled=i+1;burstAt(e,9);haptic(i===st-1?28:16);starTone([660,880,1175][i],fan?.08:.2);};
+ const finish=()=>{if(!P.classList.contains('intro'))return;endTm.forEach(clearTimeout);endTm=[];for(let i=0;i<st;i++)if(!sp[i].classList.contains('on')){sp[i].classList.add('on');}
+  P.classList.remove('intro');haptic(10);T(coins,450);if(st>prev&&prev>0)T(()=>toast('Yeni yıldız!','Rekorun yükseldi'),1300);endFin=null;};
+ endFin=finish;
+ const s0=520,gap=360;for(let i=0;i<st;i++)T(()=>fill(i),s0+i*gap);
+ T(()=>{confetti(st===3?150:st===2?100:60);haptic([20,40,20,40,50]);if(st===3&&!fan)sfx.chime();},s0+(st-1)*gap+180);
+ T(finish,s0+(st-1)*gap+1150);}
+$('#end').addEventListener('pointerdown',()=>{if(endFin)endFin();});
 function showEnd(){lScore=avgScore();const l=L(),st=lScore>=l.st[2]?3:lScore>=l.st[1]?2:lScore>=l.st[0]?1:0,prev=PR.stars[lvl]||0;
  PR.stars[lvl]=Math.max(prev,st);const earn=Math.round(lScore*10)+(st>prev?(st-prev)*15:0);PR.coins+=earn;save();
- $('#endT').textContent=st?'Bölüm '+(lvl+1)+' tamam':'Bir daha dene';$('#stars').innerHTML=starsHTML(st).replace(/<span>/g,'<span class="o">');
+ const tt=$('#endT');tt.classList.toggle('pill',st>0);tt.innerHTML=st?CHECK_SVG+'<span>Bölüm '+(lvl+1)+' geçildi!</span>':'Bir daha dene';$('#stars').innerHTML=STAR_SVG.repeat(3);
  $('#endS').textContent='Ortalama '+fmt1(lScore)+' ('+shots.map(fmt1).join(' · ')+') · '+(st<3?'sonraki yıldız: '+l.st[st]:'tam puan!');
  $('#next').style.display=lvl+1<LEVELS.length&&PR.stars[lvl]>0?'':'none';prevPanel='end';show('end');celebrate(st,prev,earn);}
 
@@ -1194,7 +1223,7 @@ function cricket(){const out=AC.createGain();out.gain.value=.018;out.connect(MG)
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ambTick(dt);if(!(inGame()&&document.body.classList.contains('ov'))){update(dt);tutTick();}renderer.render(scene,camera);}
 requestAnimationFrame(loop);
-if(/debug/.test(location.search))window.__k={_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
+if(/debug/.test(location.search))window.__k={_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
 }
 </script>
 </body>
