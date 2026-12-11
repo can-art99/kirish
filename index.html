@@ -267,7 +267,12 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 .vbar i{width:7px;border-radius:2px;background:rgba(255,255,255,.2)}
 .vbar i.f{background:#ffd166}
 .about{display:flex;gap:18px;justify-content:center;align-items:center;margin-top:28px;font-size:14px;opacity:.7}
-.about a{color:#fff}
+.alink{all:unset;cursor:pointer;color:#fff;text-decoration:underline;padding:8px 2px}
+.infob{display:none;font-size:16px;line-height:1.5}
+.infob.on{display:block}
+.infob p{margin:0 0 12px;opacity:.92}
+.infob h3{margin:18px 0 4px;font-size:17px;opacity:1}
+.infob .mut{font-size:13px;opacity:.6}
 .vbar.off i.f{background:rgba(255,209,102,.35)}
 
 #tut{position:fixed;inset:0;pointer-events:none;display:none;z-index:6}
@@ -311,7 +316,23 @@ body.tut #hint{visibility:hidden}
   <div class="top"><button class="back" data-go="close" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Ayarlar</h2></div>
   <div class="setrow"><b>Ses</b><button class="tog" id="sndTog" aria-label="Sesi aç veya kapat"></button></div>
   <div class="setrow"><b>Ses düzeyi</b><div class="vol"><button id="volDn" aria-label="Sesi azalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button><div class="vbar" id="vbar"></div><button id="volUp" aria-label="Sesi artır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div></div>
-  <div class="about"><a href="https://can-art99.github.io/kirish/privacy.html" target="_blank" rel="noopener">Gizlilik</a><a href="https://can-art99.github.io/kirish/support.html" target="_blank" rel="noopener">Destek</a><span>Kirish 1.0</span></div>
+  <div class="about"><button class="alink" data-info="gizlilik">Gizlilik</button><button class="alink" data-info="destek">Destek</button><span>Kirish 1.0</span></div>
+</div>
+<div class="sheet hide" id="info">
+  <div class="top"><button class="back" id="infoBack" aria-label="Geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="infoT">Gizlilik</h2></div>
+  <div class="infob" id="info-gizlilik">
+   <p>Kirish <b>hiçbir kişisel veri toplamaz</b>. Hesap, kayıt ya da giriş yoktur; adın, e-postan, konumun veya cihaz kimliğin istenmez.</p>
+   <p>Yıldızların, altınların, ekipmanların ve ses ayarların yalnızca <b>kendi cihazında</b> saklanır, hiçbir yere gönderilmez. Uygulamayı silersen bunlar da silinir.</p>
+   <p>Oyunda reklam, analiz ya da takip aracı yoktur. Altınlar yalnızca oynayarak kazanılır, gerçek parayla satılmaz. Verilerin kimseyle paylaşılmaz.</p>
+   <p>Uygulama tüm dosyalarını içinde taşır ve internet olmadan çalışır.</p>
+   <p class="mut">Tam metin: can-art99.github.io/kirish/privacy.html</p>
+  </div>
+  <div class="infob" id="info-destek">
+   <p>Bir sorun, öneri ya da soru için yaz: <b>tursucuerolcan2@gmail.com</b></p>
+   <h3>Falso nasıl verilir?</h3><p>Ağaçlı bölümlerde ok uçarken parmağını bir kez sağa, sola, yukarı ya da aşağı kaydır. Her atışta bir kez kullanılır.</p>
+   <h3>Ses gelmiyor</h3><p>Telefonun sessiz modda olmasın; oyunda Ayarlar › Ses açık olsun.</p>
+   <h3>İlerlemem nerede?</h3><p>Yalnızca bu cihazda saklanır. Uygulamayı silersen ilerleme de silinir.</p>
+  </div>
 </div>
 <div class="panel hide" id="end">
   <h2 id="endT"></h2>
@@ -712,7 +733,7 @@ function buildObstacles(){while(obG.children.length)obG.remove(obG.children[0]);
 function obHit(p){for(const o of obs){const hh=p.y-o.y;if(hh<-.5||hh>o.h)continue;const rr=(hh<.5?.43:.27-.0152*hh)+.025;if(Math.hypot(p.x-o.x,p.z-o.z)<rr)return o;}return null;}
 
 // ---------- UI
-const panels=['menu','map','shop','end','sett','pause'];
+const panels=['menu','map','shop','end','sett','pause','info'];
 function show(id){if(id==='menu')renderMenu();panels.forEach(p=>$('#'+p).classList.toggle('hide',p!==id));document.body.classList.toggle('ov',!!id);}
 function avgScore(){if(!shots.length)return 0;const b=shots.slice().sort((a,c)=>c-a).slice(0,3);return b.reduce((a,c)=>a+c,0)/b.length;}
 const fmt1=v=>(Math.round(v*10)/10).toFixed(1);
@@ -745,7 +766,7 @@ function renderMap(){$('#coins1').textContent=PR.coins;$('#mapStars').textConten
    row.forEach((i,j)=>{const l=LEVELS[i],s2=PR.stars[i]||0,op=lvOpen(i),cls=!op?' lock':!s2?' now':'';
     if(j>0)h+='<span class="lbar'+((PR.stars[row[j-1]]||0)>0&&op?' on':'')+'"></span>';
     h+='<button class="node'+cls+'" data-l="'+i+'"'+(op?'':' disabled')+' aria-label="Bölüm '+(i+1)+' '+l.n+'"><b>'+(op?(i+1):LOCK)+'</b><i>'+(s2?[0,1,2].map(q=>q<s2?STAR_ON:STAR_OFF).join(''):'')+'</i>'+
-     '<em>'+(l.kind?KIND_TAG[l.kind]:l.ob?'falso':'')+'</em></button>';});
+     '</button>';});
    h+='</div>';}});
  $('#mapBody').innerHTML=h;}
 function renderMenu(){const n=nextLevel(),t=totStars();$('#mStars').textContent=t+' / '+LEVELS.length*3;$('#coins0').textContent=PR.coins;
@@ -949,6 +970,8 @@ function leaveLevel(){if(F&&F.a&&state==='flight'&&F.a.parent)F.a.parent.remove(
 $('#pauseBtn').addEventListener('click',openPause);
 $('#resume').addEventListener('click',()=>{show(null);last=performance.now();});
 $('#restart').addEventListener('click',()=>{leaveLevel();startLevel(lvl);});
+document.querySelectorAll('[data-info]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.info;$('#infoT').textContent=k==='gizlilik'?'Gizlilik':'Destek';document.querySelectorAll('.infob').forEach(x=>x.classList.toggle('on',x.id==='info-'+k));show('info');}));
+$('#infoBack').addEventListener('click',()=>show('sett'));
 $('#pSett').addEventListener('click',()=>{settFrom='pause';renderSnd();show('sett');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(inGame()&&!document.body.classList.contains('ov'))openPause();try{AC&&AC.suspend();}catch(_){}}else{try{AC&&AC.resume();}catch(_){}}});
 $('#sndBtn').addEventListener('click',()=>{audio();settFrom=panels.find(p=>!$('#'+p).classList.contains('hide'))||(inGame()?'pause':null);if(settFrom==='pause'){const l=L();$('#pauseInfo').textContent='Bölüm '+(lvl+1)+' · '+l.n+' · '+Math.min(shot,ARROWS())+'/'+ARROWS()+' ok';}freezeInput();renderSnd();show('sett');});
