@@ -266,6 +266,8 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 .vbar{display:flex;gap:4px;align-items:flex-end;height:26px}
 .vbar i{width:7px;border-radius:2px;background:rgba(255,255,255,.2)}
 .vbar i.f{background:#ffd166}
+.about{display:flex;gap:18px;justify-content:center;align-items:center;margin-top:28px;font-size:14px;opacity:.7}
+.about a{color:#fff}
 .vbar.off i.f{background:rgba(255,209,102,.35)}
 
 #tut{position:fixed;inset:0;pointer-events:none;display:none;z-index:6}
@@ -309,6 +311,7 @@ body.tut #hint{visibility:hidden}
   <div class="top"><button class="back" data-go="close" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Ayarlar</h2></div>
   <div class="setrow"><b>Ses</b><button class="tog" id="sndTog" aria-label="Sesi aç veya kapat"></button></div>
   <div class="setrow"><b>Ses düzeyi</b><div class="vol"><button id="volDn" aria-label="Sesi azalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button><div class="vbar" id="vbar"></div><button id="volUp" aria-label="Sesi artır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div></div>
+  <div class="about"><a href="https://can-art99.github.io/kirish/privacy.html" target="_blank" rel="noopener">Gizlilik</a><a href="https://can-art99.github.io/kirish/support.html" target="_blank" rel="noopener">Destek</a><span>Kirish 1.0</span></div>
 </div>
 <div class="panel hide" id="end">
   <h2 id="endT"></h2>
@@ -686,7 +689,8 @@ const camPos=V(0,3.9,3.9),camLook=V(0,3.2,-30),cpD=V(0,0,0),clD=V(0,0,0);
 let baseFov=70;
 const L=()=>LEVELS[lvl];
 const gauss=()=>clamp((Math.random()+Math.random()+Math.random()-1.5)/.5,-2.2,2.2);
-const haptic=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
+const NH=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;
+const haptic=p=>{try{const H=NH();if(H){const big=Array.isArray(p)?p.reduce((a,b)=>a+b,0)>60:p>20;H.impact({style:big?'MEDIUM':'LIGHT'});return;}navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 
 // ---------- obstacles (tall pines in the lane)
 const obG=new THREE.Group();scene.add(obG);let obs=[];
@@ -929,7 +933,7 @@ $('#pauseBtn').addEventListener('click',openPause);
 $('#resume').addEventListener('click',()=>{show(null);last=performance.now();});
 $('#restart').addEventListener('click',()=>{leaveLevel();startLevel(lvl);});
 $('#pSett').addEventListener('click',()=>{settFrom='pause';renderSnd();show('sett');});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&inGame()&&!document.body.classList.contains('ov'))openPause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(inGame()&&!document.body.classList.contains('ov'))openPause();try{AC&&AC.suspend();}catch(_){}}else{try{AC&&AC.resume();}catch(_){}}});
 $('#sndBtn').addEventListener('click',()=>{audio();settFrom=panels.find(p=>!$('#'+p).classList.contains('hide'))||(inGame()?'pause':null);if(settFrom==='pause'){const l=L();$('#pauseInfo').textContent='Bölüm '+(lvl+1)+' · '+l.n+' · '+Math.min(shot,ARROWS())+'/'+ARROWS()+' ok';}freezeInput();renderSnd();show('sett');});
 $('#sndTog').addEventListener('click',()=>{audio();SND.on=!SND.on;if(SND.on&&SND.vol<=0)SND.vol=.5;setVol();renderSnd();if(SND.on)sfx.tick();});
 $('#volDn').addEventListener('click',()=>{audio();SND.vol=Math.max(0,Math.round(SND.vol*10-1)/10);if(SND.vol===0)SND.on=false;setVol();renderSnd();sfx.tick();});
@@ -1143,7 +1147,7 @@ function cricket(){const out=AC.createGain();out.gain.value=.018;out.connect(MG)
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ambTick(dt);if(!(inGame()&&document.body.classList.contains('ov'))){update(dt);tutTick();}renderer.render(scene,camera);}
 requestAnimationFrame(loop);
-window.__k={get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
+if(/debug/.test(location.search))window.__k={get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
 }
 </script>
 </body>

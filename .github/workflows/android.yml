@@ -1,0 +1,60 @@
+name: Android APK (test)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Web dosyalarını hazırla
+        working-directory: mobile
+        run: |
+          npm ci
+          node prepare-www.mjs
+
+      - name: Android projesini oluştur
+        working-directory: mobile
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#1c2846' --splashBackgroundColor '#1c2846'
+          npx cap sync android
+          # Dikey ekran, sürüm numarası
+          sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: APK derle
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Test sürümü olarak yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Kirish.apk
+          ls -lh Kirish.apk
+          gh release delete android-test -y --cleanup-tag || true
+          gh release create android-test Kirish.apk --prerelease \
+            --title "Kirish Android test (#${{ github.run_number }})" \
+            --notes "Telefona kurulabilen test sürümü. Commit: ${{ github.sha }}"
