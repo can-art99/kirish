@@ -1045,7 +1045,7 @@ function aimCam(){const y=aimYaw*.65,s=Math.sin(y),c=Math.cos(y);const bz=4.3+dr
  if(sway>.5){cpD.x+=rnd(-1,1)*.01*sway;cpD.y+=rnd(-1,1)*.01*sway;}}
 function aimHeight(){const l=L();smG.updateMatrixWorld(true);if(l.kind==='bounce')return 1.6;if(l.kind&&smalls.length){let y=0,n=0;smalls.forEach(o=>{if(!o.alive)return;y+=o.m.getWorldPosition(V(0,0,0)).y;n++;});if(n)return y/n;}
  placeTarget();return tgt.position.y+faceY*tgt.scale.y;}
-function calcPitch(){const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
+function calcPitch(){if(!L().kind){pitchL=PITCH;return;}const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
  pitchL=disc>0?clamp(Math.atan((X-Math.sqrt(disc))/(2*a)),-.05,.35):PITCH;}
 function placeTarget(){const c=L(),x=c.mv?Math.sin(WT*.33)*c.mv:0,z=-c.d,ws=Math.min(1,Math.abs(wind));
  tgt.position.set(x,ground(x,z)-(flatG?(L().mv?0:.22):.05),z);tgt.rotation.z=Math.sin(WT*1.1)*.03*ws;tgt.rotation.x=Math.sin(WT*.8)*.02*ws;
