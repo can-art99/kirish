@@ -1094,6 +1094,11 @@ function aimCam(){const y=aimYaw*.65,s=Math.sin(y),c=Math.cos(y);const bz=4.3+dr
  if(sway>.5){cpD.x+=rnd(-1,1)*.01*sway;cpD.y+=rnd(-1,1)*.01*sway;}}
 function aimHeight(){const l=L();smG.updateMatrixWorld(true);if(l.kind==='bounce')return 1.6;if(l.kind&&smalls.length){let y=0,n=0;smalls.forEach(o=>{if(!o.alive)return;y+=o.m.getWorldPosition(V(0,0,0)).y;n++;});if(n)return y/n;}
  placeTarget();return tgt.position.y+faceY*tgt.scale.y;}
+function pitchFor(X,H){const y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;return disc>0?clamp(Math.atan((X-Math.sqrt(disc))/(2*a)),-.05,.5):null;}
+// rising balloons: bow lifts toward the balloon you are turned to, aiming where it will be when the arrow arrives
+function riseAim(dt){const l=L();if(l.kind!=='rise'||state!=='aim')return;let best=null,bd=1e9;
+ smalls.forEach(o=>{if(!o.alive)return;const p=o.m.getWorldPosition(V(0,0,0)),ang=Math.atan2(-p.x,-p.z);const dd=Math.abs(ang-aimYaw);if(dd<bd){bd=dd;best={o,p};}});
+ if(!best)return;const X=-best.p.z-.9,tF=X/(VMAX()*.85),H=best.p.y+best.o.rise*tF,pt=pitchFor(X,H);if(pt!=null)pitchL+=(pt-pitchL)*Math.min(1,dt*3);}
 function calcPitch(){if(!L().kind){pitchL=PITCH;return;}const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
  pitchL=disc>0?clamp(Math.atan((X-Math.sqrt(disc))/(2*a)),-.05,.35):PITCH;}
 function placeTarget(){const c=L();tgt.scale.setScalar(c.ts||.8);const x=c.mv?Math.sin(WT*.33)*c.mv:0,z=-c.d,ws=Math.min(1,Math.abs(wind));
@@ -1128,7 +1133,7 @@ function update(dt){
  const sx=(Math.sin(T*1.7)*.6+Math.sin(T*3.1+1)*.4)*sway*.05+Math.sin(T*1.1)*.003;
  const sy=(Math.sin(T*2.3+.5)*.6+Math.sin(T*4.2)*.4)*sway*.04+Math.sin(T*.9)*.004;
  recoil*=Math.exp(-dt*6);
- bow.rotation.set(pitchL+sy+recoil,aimYaw+sx,0);
+ riseAim(dt);bow.rotation.set(pitchL+sy+recoil,aimYaw+sx,0);
  buildLimbs(draw);
  vibT+=dt;vib*=Math.exp(-dt*7);
  const nz=(anchors[0].z+anchors[1].z)/2+draw*.95+Math.sin(vibT*75)*.08*vib;
@@ -1265,7 +1270,7 @@ function cricket(){const out=AC.createGain();out.gain.value=.018;out.connect(MG)
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ambTick(dt);if(!(inGame()&&document.body.classList.contains('ov'))){update(dt);tutTick();}renderer.render(scene,camera);}
 requestAnimationFrame(loop);
-if(/debug/.test(location.search))window.__k={_mus:()=>({b:Object.keys(MUS.buf),end:MUS.end,g:MUS.G&&+MUS.G.gain.value.toFixed(3),t:AC&&+AC.currentTime.toFixed(1),st:AC&&AC.state}),_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
+if(/debug/.test(location.search))window.__k={_sm:()=>smalls.map(o=>({a:o.alive,p:o.m.getWorldPosition(V(0,0,0)).toArray().map(v=>+v.toFixed(2))})),_mus:()=>({b:Object.keys(MUS.buf),end:MUS.end,g:MUS.G&&+MUS.G.gain.value.toFixed(3),t:AC&&+AC.currentTime.toFixed(1),st:AC&&AC.state}),_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
 }
 </script>
 </body>
