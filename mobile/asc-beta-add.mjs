@@ -50,7 +50,8 @@ console.log(await api('POST', `/v1/betaGroups/${g.id}/relationships/builds`, { d
 const txt = 'Yayı çek, nişan al, bırak. Bölümleri oyna; takıldığın, hata gördüğün ya da zor gelen yerleri ekran görüntüsüyle bildir. Yeni: bölüm sonu yıldız animasyonu ve titreşim.';
 const locs = (await api('GET', `/v1/builds/${bd.id}/betaBuildLocalizations`))?.data || [];
 const tr = locs.find((l) => l.attributes.locale === 'tr');
-if (tr) await api('PATCH', `/v1/betaBuildLocalizations/${tr.id}`, { data: { type: 'betaBuildLocalizations', id: tr.id, attributes: { whatsNew: txt } } });
+if (tr && tr.attributes.whatsNew) console.log('Build notu zaten var, korunuyor');
+else if (tr) await api('PATCH', `/v1/betaBuildLocalizations/${tr.id}`, { data: { type: 'betaBuildLocalizations', id: tr.id, attributes: { whatsNew: txt } } });
 else await api('POST', '/v1/betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: 'tr', whatsNew: txt }, relationships: { build: { data: { type: 'builds', id: bd.id } } } } });
 console.log('✓ "Neyi test etmeli" yazıldı');
 const prevSub = (await api('GET', `/v1/builds/${bd.id}/betaAppReviewSubmission`))?.data;
