@@ -334,6 +334,7 @@ body.tut #hint{visibility:hidden}
   <div class="top"><button class="back" data-go="close" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Ayarlar</h2></div>
   <div class="setrow"><b>Ses</b><button class="tog" id="sndTog" aria-label="Sesi aç veya kapat"></button></div>
   <div class="setrow"><b>Ses düzeyi</b><div class="vol"><button id="volDn" aria-label="Sesi azalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button><div class="vbar" id="vbar"></div><button id="volUp" aria-label="Sesi artır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div></div>
+  <div class="setrow"><b>Müzik</b><button class="tog" id="musTog" aria-label="Müziği aç veya kapat"></button></div>
   <div class="about"><button class="alink" data-info="gizlilik">Gizlilik</button><button class="alink" data-info="destek">Destek</button><span>Kirish 1.0</span></div>
 </div>
 <div class="sheet hide" id="info">
@@ -524,7 +525,7 @@ function burst(p,col,n,spd,up){for(let i=0;i<n;i++){const m=new THREE.Mesh(pG,ne
 
 // ---------- sound (synthesised)
 let AC=null,NB=null;
-const SND={on:true,vol:.8};try{Object.assign(SND,JSON.parse(localStorage.getItem('kiris-ses')||'{}'));}catch(e){}
+const SND={on:true,vol:.8,mus:true};try{Object.assign(SND,JSON.parse(localStorage.getItem('kiris-ses')||'{}'));}catch(e){}
 let MG=null;const SAMP={},RAW={};
 ['germe','saplanma','suzulme','tam-isabet','para','zafer'].forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{RAW[n]=b;decodeAll();}).catch(()=>{});});
 function decodeAll(){if(!AC)return;for(const n in RAW){const b=RAW[n];delete RAW[n];try{AC.decodeAudioData(b,d=>{SAMP[n]=d;},()=>{});}catch(e){}}}
@@ -978,7 +979,7 @@ $('#play').addEventListener('click',()=>{audio();const n=nextLevel();if(n<0)open
 $('#tMap').addEventListener('click',()=>{audio();openMap();});
 $('#tHow').addEventListener('click',()=>{audio();try{localStorage.removeItem('kiris-tut');}catch(_){}startLevel(0);});
 $('#mSett').addEventListener('click',()=>{audio();settFrom='menu';renderSnd();show('sett');});
-function renderSnd(){const n=Math.round(SND.vol*10);$('#sndTog').classList.toggle('on',SND.on);$('#sndTog').setAttribute('aria-pressed',SND.on);
+function renderSnd(){const n=Math.round(SND.vol*10);$('#musTog').classList.toggle('on',SND.mus);$('#musTog').setAttribute('aria-pressed',SND.mus);$('#sndTog').classList.toggle('on',SND.on);$('#sndTog').setAttribute('aria-pressed',SND.on);
  $('#vbar').innerHTML=Array.from({length:10},(_,i)=>'<i style="height:'+(8+i*1.8)+'px" class="'+(i<n?'f':'')+'"></i>').join('');$('#vbar').classList.toggle('off',!SND.on);
  $('#volDn').disabled=n<=0;$('#volUp').disabled=n>=10;$('#sndW').style.display=SND.on&&n>0?'':'none';$('#sndX').style.display=SND.on&&n>0?'none':'';}
 let settFrom=null;
@@ -995,6 +996,7 @@ $('#pSett').addEventListener('click',()=>{settFrom='pause';renderSnd();show('set
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(inGame()&&!document.body.classList.contains('ov'))openPause();try{AC&&AC.suspend();}catch(_){}}else{try{AC&&AC.resume();}catch(_){}}});
 $('#sndBtn').addEventListener('click',()=>{audio();settFrom=panels.find(p=>!$('#'+p).classList.contains('hide'))||(inGame()?'pause':null);if(settFrom==='pause'){const l=L();$('#pauseInfo').textContent='Bölüm '+(lvl+1)+' · '+l.n+' · '+Math.min(shot,ARROWS())+'/'+ARROWS()+' ok';}freezeInput();renderSnd();show('sett');});
 $('#sndTog').addEventListener('click',()=>{audio();SND.on=!SND.on;if(SND.on&&SND.vol<=0)SND.vol=.5;setVol();renderSnd();if(SND.on)sfx.tick();});
+$('#musTog').addEventListener('click',()=>{audio();SND.mus=!SND.mus;setVol();renderSnd();sfx.tick();});
 $('#volDn').addEventListener('click',()=>{audio();SND.vol=Math.max(0,Math.round(SND.vol*10-1)/10);if(SND.vol===0)SND.on=false;setVol();renderSnd();sfx.tick();});
 $('#volUp').addEventListener('click',()=>{audio();SND.vol=Math.min(1,Math.round(SND.vol*10+1)/10);SND.on=true;setVol();renderSnd();sfx.tick();});
 renderSnd();
@@ -1201,7 +1203,19 @@ function tutTick(){if(tutS<0){if(state==='aim'&&!tutDone('kiris-tut')&&lvl===0&&
  else if(tutS<3&&state!=='aim'&&state!=='flight')tutEnd();
  else if(tutS===3&&(!F||F.spun||state!=='flight'))tutEnd();}
 const AMB={w:null,g:null,next:4,lv:0};
-function ambTick(dt){if(!AC||!MG)return;
+// background music: tracks play one after another with a 3 s crossfade, quietly under the effects
+const MUS={names:['muzik-1'],raw:{},buf:{},i:0,G:null,end:0,lv:0};
+MUS.names.forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{MUS.raw[n]=b;musDecode();}).catch(()=>{});});
+function musDecode(){if(!AC)return;for(const n in MUS.raw){const b=MUS.raw[n];delete MUS.raw[n];try{AC.decodeAudioData(b,d=>{MUS.buf[n]=d;},()=>{});}catch(e){}}}
+function musStart(at){const ns=MUS.names.filter(n=>MUS.buf[n]);if(!ns.length)return;const b=MUS.buf[ns[MUS.i++%ns.length]],X=3;
+ const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.connect(g);g.connect(MUS.G);
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+X);g.gain.setValueAtTime(1,at+b.duration-X);g.gain.linearRampToValueAtTime(0,at+b.duration);s.start(at);MUS.end=at+b.duration-X;}
+function musTick(dt){if(!MUS.G){MUS.G=AC.createGain();MUS.G.gain.value=0;MUS.G.connect(MG);musDecode();}
+ if(AC.currentTime>MUS.end-.5)musStart(Math.max(AC.currentTime+.05,MUS.end));
+ MUS.lv+=dt;if(MUS.lv<.25)return;MUS.lv=0;
+ const paused=document.body.classList.contains('ov')&&inGame(),aiming=state==='aim'&&draw>.3&&!paused;
+ MUS.G.gain.setTargetAtTime(SND.mus?(aiming?.1:paused?.12:inGame()?.17:.2):0,AC.currentTime,aiming?.25:.6);}
+function ambTick(dt){if(!AC||!MG)return;musTick(dt);
  if(false){const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=SAMP.ruzgar;s.loop=true;s.loopStart=.08;s.loopEnd=SAMP.ruzgar.duration-.08;
   f.type='lowpass';f.frequency.value=900;g.gain.value=0;s.connect(f);f.connect(g);g.connect(MG);s.start();AMB.w=s;AMB.g=g;AMB.f=f;}
  const paused=document.body.classList.contains('ov')&&inGame(),wl=Math.min(1,Math.abs(wind)/2);
@@ -1223,7 +1237,7 @@ function cricket(){const out=AC.createGain();out.gain.value=.018;out.connect(MG)
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;ambTick(dt);if(!(inGame()&&document.body.classList.contains('ov'))){update(dt);tutTick();}renderer.render(scene,camera);}
 requestAnimationFrame(loop);
-if(/debug/.test(location.search))window.__k={_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
+if(/debug/.test(location.search))window.__k={_mus:()=>({b:Object.keys(MUS.buf),end:MUS.end,g:MUS.G&&+MUS.G.gain.value.toFixed(3),t:AC&&+AC.currentTime.toFixed(1),st:AC&&AC.state}),_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
 }
 </script>
 </body>
