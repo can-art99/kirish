@@ -537,7 +537,7 @@ function burst(p,col,n,spd,up){for(let i=0;i<n;i++){const m=new THREE.Mesh(pG,ne
 let AC=null,NB=null;
 const SND={on:true,vol:.8,mus:true};try{Object.assign(SND,JSON.parse(localStorage.getItem('kiris-ses')||'{}'));}catch(e){}
 let MG=null;const SAMP={},RAW={};
-['germe','saplanma','suzulme','tam-isabet','para','zafer'].forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{RAW[n]=b;decodeAll();}).catch(()=>{});});
+['germe','saplanma','suzulme','tam-isabet','para','zafer','cam-kirilma','duvar-darbe'].forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{RAW[n]=b;decodeAll();}).catch(()=>{});});
 function decodeAll(){if(!AC)return;for(const n in RAW){const b=RAW[n];delete RAW[n];try{AC.decodeAudioData(b,d=>{SAMP[n]=d;},()=>{});}catch(e){}}}
 function setVol(){if(MG)MG.gain.setTargetAtTime(SND.on?SND.vol:0,AC.currentTime,.03);try{localStorage.setItem('kiris-ses',JSON.stringify(SND));}catch(e){}}
 function play(n,v=1,rate=1){if(!AC||!SAMP[n])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SAMP[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(MG);s.start();return {s,g};}
@@ -600,7 +600,7 @@ function loadModel(kind,name){const key=kind+':'+name;if(MODELS[key])return Prom
  else{const t=TGTS[name];p=loadGLB(t.f).then(sc=>{const g=new THREE.Group();g.add(sc);if(t.nw){const S=3.125;sc.scale.setScalar(S);sc.position.set(0,-1.22*S,0);return {group:g,faceY:.97*S,FZ:.066*S,HITR:.53*S};}if(t.old){const S=1.9;sc.scale.setScalar(S);sc.position.set(0,-1.58*S,-.153*S);return {group:g,faceY:3.3,FZ:.02,HITR:1.96};}
   return {group:g,faceY:2.755,FZ:.03,HITR:1.62};});}
  loading[key]=p.then(m=>{MODELS[key]=m;return m;},e=>{loading[key]=null;throw e;});return loading[key];}
-const PROPS={},PROP_F={cup:['bardak-yakut','bardak-turkuaz','bardak-kraliyet'],bal:['balon-kirmizi','balon-mavi','balon-altin','balon-pembe'],ball:['top-basket','top-futbol','top-plaj'],masa:['masa'],sadak:['sadak']};
+const PROPS={},PROP_F={cup:['bardak-yakut','bardak-turkuaz','bardak-kraliyet'],bal:['balon-kirmizi','balon-mavi','balon-altin','balon-pembe'],ball:['top-basket','top-futbol','top-plaj'],masa:['masa'],sadak:['sadak'],ev:['ev-govde','ev-fener-sol','ev-fener-sag']};
 Object.values(PROP_F).flat().forEach(f=>loadGLB(f).then(sc=>{PROPS[f]=sc;}).catch(()=>{}));
 const prop=f=>PROPS[f]?PROPS[f].clone():null;
 function loadSkin(kind,name){loadModel(kind,name).then(applySkins).catch(err=>{console.error('skin',kind,name,err&&err.stack||err);toast('Model yüklenemedi','Önceki görünüm kullanılıyor',true);});}
@@ -640,7 +640,7 @@ function alignPlat(V){if(!V.plat||V.aligned)return;V.aligned=1;const pl=V.plat;V
  const px=sx/n,pz=sz/n,MB=bowSkin(),tipX=MB?MB.tipX:1.16,az=bow.position.z+(MB?MB.sz:.25),k=V.root.scale.x;
  pl.scale.x*=tipX/px;pl.position.z+=(az-pz)/k;pl.position.y+=(bow.position.y-.03-top)/k;}
 const V3=()=>new THREE.Vector3();
-function envFor(l){return l&&(l.r==='Gece'||l.r==='Ay ışığı')?'gece':'gunduz';}
+function envFor(l){return l&&(l.night||l.r==='Gece'||l.r==='Ay ışığı')?'gece':'gunduz';}
 function setEnv(name){envName=name;const E=ENVS[name],V=VAL[name];
  if(!V){if(!loading['env:'+name]){loading['env:'+name]=1;loadGLB(E.file).then(sc=>{VAL[name]=prepValley(sc);if(envName===name)setEnv(name);
    const other=name==='gunduz'?'gece':'gunduz';if(!VAL[other]&&!loading['env:'+other]){loading['env:'+other]=1;loadGLB(ENVS[other].file).then(s2=>{VAL[other]=prepValley(s2);}).catch(()=>{loading['env:'+other]=0;});}})
@@ -729,8 +729,12 @@ const LEVELS=[
  {r:'Usta işi',n:'Yükselen balonlar',kind:'rise',d:28,w:.3,st:[4,6,8],tip:'Balonlar yerden süzülüp yükseliyor. Kaçmadan patlat.'},
  {r:'Usta işi',n:'Dar aralık',d:40,w:.6,mv:1.4,ob:[{x:-1.05,f:.6,r:.5},{x:1.05,f:.6,r:.5}],st:[4,6,7.5],tip:'Hedef iki ağacın arkasında kayıyor. Aradan geçir ya da falso ver.'},
  {r:'Usta işi',n:'Minik hedef',d:34,w:.5,ts:.42,st:[4,6,7.5],tip:'Hedef her zamankinin yarısı kadar. Sakin ol, tam ortaya.'},
- {r:'Usta işi',n:'Hızlı bant',kind:'slide',d:32,w:.6,sp:1.9,st:[4,6,7.5],tip:'Bant hızlandı, rüzgâr da var. Zamanlama her şey.'}];
-const KIND_TAG={slide:'kayan bardak',rise:'yükselen balon',bounce:'seken top',cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
+ {r:'Usta işi',n:'Hızlı bant',kind:'slide',d:32,w:.6,sp:1.9,st:[4,6,7.5],tip:'Bant hızlandı, rüzgâr da var. Zamanlama her şey.'},
+ {r:'Cam ev',n:'Cam ev',kind:'house',d:27,hs:1,w:0,st:[5,7,8.5],tip:'Camları kır! Tam gerersen üst kat, yarıya yakın gerersen alt kat. Küçük üst camlar 10 puan.'},
+ {r:'Cam ev',n:'Rüzgârlı sokak',kind:'house',d:30,hs:.95,w:.5,st:[5,7,8.5],tip:'Rüzgâr oku kaydırıyor. Kırık cam az puan verir, sağlam cam seç.'},
+ {r:'Cam ev',n:'Gece nöbeti',kind:'house',d:31,hs:.95,w:.3,night:1,st:[5,7,8.5],tip:'Gece fenerler yanıyor. Parlayan camları hedefle.'},
+ {r:'Cam ev',n:'Uzak mahalle',kind:'house',d:38,w:.4,hs:.9,st:[4.5,6.5,8],tip:'Ev uzakta. Okun düşüşünü hesapla, yolu takip et.'}];
+const KIND_TAG={house:'cam kırma',slide:'kayan bardak',rise:'yükselen balon',bounce:'seken top',cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
 const UPS=[
  {k:'pow',n:'Güçlü kiriş',d:'Ok daha hızlı ve daha düz gider'},
  {k:'stb',n:'Denge',d:'Oklar nişan aldığın yerden daha az sapar'},
@@ -787,6 +791,7 @@ const RICON={'Açıklık':'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#
  'Gece':'<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#1c2846"/>',
  'Panayır':'<path d="M6.5 6h11l-1.6 14H8.1z" fill="#1c2846"/><path d="M6 6h12" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/>',
  'Seken toplar':'<circle cx="12" cy="9" r="5.5" fill="#1c2846"/><path d="M5 20.5h14" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/><path d="M8 17.5h8" stroke="#1c2846" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
+  'Cam ev':'<path d="M4 11l8-6.5 8 6.5V20H4z" fill="#1c2846"/><rect x="7" y="12.5" width="3.5" height="3.5" fill="#ffd166"/><rect x="13.5" y="12.5" width="3.5" height="3.5" fill="#ffd166"/>',
   'Usta işi':'<path d="M12 2.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="#1c2846"/>',
  'Ay ışığı':'<path d="M13.5 4a7.5 7.5 0 1 0 6.5 11.3A6 6 0 0 1 13.5 4z" fill="#1c2846"/><path d="M19 3.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#1c2846"/>'};
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#d8deee"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#d8deee" stroke-width="2.4"/><circle cx="12" cy="15.5" r="1.6" fill="#16224a"/></svg>';
@@ -916,6 +921,23 @@ function buildSmalls(){while(smG.children.length)smG.remove(smG.children[0]);sma
    const st=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,h,4),mat(0xf2efe9));st.position.y=bot-h/2;g.add(st);
    g.position.set(x,h,-d+((i%2)?.6:-.4));smG.add(g);smalls.push({type:'balloon',m:g,r:.47,alive:true,col,bx:x,by:h,ph:i*1.7});});
   const stake=new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.14),woodD);stake.position.set(l.kind==='mix'?2:0,.25,-d);smG.add(stake);}
+ if(l.kind==='house'){const hs=l.hs||.85,S=new THREE.Group();S.position.set(0,0,-d);S.scale.setScalar(hs);smG.add(S);
+  const wrap=(f)=>{const pm=prop(f);if(!pm)return null;const w=new THREE.Group();pm.rotation.set(-Math.PI/2,0,0);w.add(pm);w.rotation.y=Math.PI;w.position.y=-.3;S.add(w);return w;};
+  if(!wrap('ev-govde')){const b=new THREE.Mesh(new THREE.BoxGeometry(8.2,5,5.3),mat(0x8a8178));b.position.set(0,2.5,0);S.add(b);}
+  wrap('ev-fener-sol');wrap('ev-fener-sag');
+  const sill=mat(0x5a3f2c),glassM=new THREE.MeshStandardMaterial({color:l.night?0xffe0a0:0xa8d8ea,emissive:l.night?0xffb347:0x1f5b70,emissiveIntensity:l.night?.95:.35,roughness:.12,metalness:.1,transparent:true,opacity:.82}),dark=mat(0x2a2230),
+   WINS=[[-2.6,3.82,.95,1.2,8],[-.55,3.82,.72,1.0,10],[.55,3.82,.72,1.0,10],[2.6,3.82,.95,1.2,8],[-2.6,1.32,1,1.3,6],[0,1.32,1,1.3,6],[2.6,1.32,1,1.3,6]];
+  WINS.forEach(([x,y,w,h,v],i)=>{const g=new THREE.Group();g.position.set(x,y,2.66);S.add(g);
+   const hole=new THREE.Mesh(new THREE.PlaneGeometry(w,h),dark);hole.position.z=-.02;g.add(hole);
+   const glass=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glassM);glass.position.z=.01;g.add(glass);
+   const t=.09,fr=(fw,fh,fx,fy)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(fw,fh,.12),sill);m.position.set(fx,fy,.04);g.add(m);};
+   fr(w+2*t,t,0,h/2+t/2);fr(w+2*t,t*1.3,0,-h/2-t*.65);fr(t,h,-w/2-t/2,0);fr(t,h,w/2+t/2,0);
+   const mu=[];[[t*.6,h,0,0],[w,t*.6,0,h*.08]].forEach(([a,b,cx,cy])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,.06),sill);m.position.set(cx,cy,.03);g.add(m);mu.push(m);});
+   const sh=new THREE.Group();g.add(sh);sh.visible=false;
+   [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const tri=new THREE.Shape();tri.moveTo(sx*w/2,sy*h/2);tri.lineTo(sx*w/2-sx*w*rnd(.25,.45),sy*h/2);tri.lineTo(sx*w/2,sy*h/2-sy*h*rnd(.25,.45));tri.lineTo(sx*w/2,sy*h/2);
+    const m=new THREE.Mesh(new THREE.ShapeGeometry(tri),glassM);m.position.z=.01;sh.add(m);});
+   smalls.push({type:'win',m:g,alive:true,r:0,glass,mu,sh,w,h,v,wx:x*hs,wy:y*hs,wz:-d+2.67*hs,hw:w*hs/2+.05,hh:h*hs/2+.05,broken:false});});
+  smalls.push({type:'wall',m:S,alive:true,r:0,wx:0,wy:2.5*hs,wz:-d+2.7*hs,hw:4.2*hs,hh:2.6*hs});}
  if(l.kind==='slide'){const tb=addTable(4.8,0);[-1.8,-.6,.6,1.8].forEach((x,i)=>{const c=cupMesh(i);c.position.set(x,1.75,0);tb.add(c);smalls.push({type:'cup',m:c,r:.27,alive:true,row:0,x,sx:x,slide:1});});}
  if(l.kind==='rise'){[-2.2,-.75,.75,2.2].forEach((x,i)=>{const {g,col,bot}=mkBalloon(i+1);const st=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.7,4),mat(0xf2efe9));st.position.y=bot-.35;g.add(st);
    const by=.9+i*1.5;g.position.set(x,by,-d+((i%2)?.5:-.3));smG.add(g);smalls.push({type:'balloon',m:g,r:.47,alive:true,col,bx:x,by,ph:i*1.3,rise:.85+i*.12});});}
@@ -941,9 +963,16 @@ function buildSmalls(){while(smG.children.length)smG.remove(smG.children[0]);sma
   smalls.push({type:'disc',m:disc,piv,r:.6,alive:true});}}
 const segDist=(a,b,c)=>{const ab=b.clone().sub(a),t=clamp(c.clone().sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);return a.clone().addScaledVector(ab,t).distanceTo(c);};
 function smallHit(a,b){for(const o of smalls){if(!o.alive)continue;
+ if(o.type==='win'||o.type==='wall'){if(a.z>o.wz&&b.z<=o.wz){const k=(a.z-o.wz)/(a.z-b.z),x=lerp(a.x,b.x,k),y=lerp(a.y,b.y,k);if(Math.abs(x-o.wx)<o.hw&&Math.abs(y-o.wy)<o.hh)return {o,base:o.type==='wall'?0:o.broken?3:o.v,pos:V(x,y,o.wz)};}continue;}
  if(o.type==='disc'){const la=o.m.worldToLocal(a.clone()),lb=o.m.worldToLocal(b.clone());if(la.z>.03&&lb.z<=.03){const k=(la.z-.03)/(la.z-lb.z),x=lerp(la.x,lb.x,k),y=lerp(la.y,lb.y,k),r=Math.hypot(x,y);
    if(r<=.58){const i=[.55,.44,.33,.22,.11].reduce((q,rr,j)=>r<=rr?j:q,-1);return {o,base:i<0?1:PTS[i],pos:o.m.localToWorld(V(x,y,.05))};}}continue;}
  const c=o.m.getWorldPosition(V(0,0,0));if(segDist(a,b,c)<o.r)return {o,base:o.type==='ball'?(c.y>o.rad+.5?10:4):10,pos:c};}return null;}
+function breakWin(o,dir,pos){o.broken=true;o.glass.visible=false;o.sh.visible=true;o.mu.forEach(m=>{m.visible=false;});
+ play('cam-kirilma',.95)||sfx.pop();shake=Math.max(shake,.22);
+ const gm=o.glass.material;for(let i=0;i<16;i++){const s=rnd(.08,.22),tri=new THREE.Shape();tri.moveTo(0,0);tri.lineTo(s,rnd(-.05,.05));tri.lineTo(rnd(0,s),s*rnd(.6,1.2));tri.lineTo(0,0);
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(tri),gm);m.position.set(pos.x+rnd(-o.hw,o.hw)*.8,pos.y+rnd(-o.hh,o.hh)*.8,pos.z+.05);m.rotation.set(rnd(0,6),rnd(0,6),rnd(0,6));smG.add(m);
+  falling.push({m,v:V(rnd(-1.6,1.6)+dir.x*2,rnd(.5,2.6),rnd(.6,2.4)),w:V(rnd(-9,9),rnd(-9,9),rnd(-9,9))});}
+ burst(pos,0xdff3fb,18,2.6,3);burst(pos,0xffffff,8,1.8,2);}
 function hitSmall(o,pos,dir,base){const l=L();
  if(o.type==='cup'){o.alive=false;smG.attach(o.m);o.m.attach(F.a);F.a.position.addScaledVector(o.m.worldToLocal(dir.clone().add(o.m.position)).normalize(),0);
   falling.push({m:o.m,v:dir.clone().multiplyScalar(4.5).add(V(0,2.2,0)),w:V(rnd(-7,7),rnd(-3,3),rnd(-7,7))});
@@ -952,6 +981,10 @@ function hitSmall(o,pos,dir,base){const l=L();
  else if(o.type==='ball'){o.alive=false;o.sh.visible=false;smG.attach(o.m);falling.push({m:o.m,v:dir.clone().multiplyScalar(6).add(V(0,3.5,0)),w:V(rnd(-8,8),rnd(-4,4),rnd(-8,8))});
   loose.push({a:F.a,v:F.vel.clone().multiplyScalar(.5)});sfx.thunk();play('saplanma',.7,1.3);burst(pos,0xffffff,14,2.2,3);if(base===10){burst(pos,0xffd166,18,3,4);play('tam-isabet',.8);shake=Math.max(shake,.35);}}
  else if(o.type==='balloon'){o.alive=false;o.m.visible=false;burst(pos,o.col,22,3,3);burst(pos,0xffffff,6,2,2);sfx.pop();loose.push({a:F.a,v:F.vel.clone()});}
+ else if(o.type==='win'){const fresh=!o.broken;if(fresh)breakWin(o,dir,pos);else{sfx.thunk();burst(pos,0x9a8f84,6,1.2,2);}
+  loose.push({a:F.a,v:F.vel.clone().multiplyScalar(.18)});FX.hit={w:pos.clone(),p:base,t0:T};F.res={type:'hit',at:pos.clone()};
+  if(fresh&&base===10){burst(pos,0xffd166,16,3,4);play('tam-isabet',.7);}haptic(fresh?[25,25,45]:15);endShot(base,fresh?'':'Kırık camdan içeri');return;}
+ else if(o.type==='wall'){play('duvar-darbe',.8)||sfx.thunk();play('saplanma',.5,.9);burst(pos,0xb9a58c,12,1.8,2.5);stuck.push(F.a);F.res={type:'wall',at:pos.clone()};haptic(20);endShot(0,'Duvara saplandı');return;}
  else if(o.type==='apple'){o.alive=false;F.a.attach(o.m);sfx.clink();play('saplanma',.8,1.1);burst(pos,0xf2e6c0,10,1.6,2.5);loose.push({a:F.a,v:F.vel.clone()});}
  else{o.m.attach(F.a);play('saplanma',1,base===10?1.05:1)||sfx.thunk();if(base===10)bullseye();}
  if(o.type!=='disc'&&o.type!=='cup')stuck.push(F.a);else stuck.push(F.a);
@@ -1099,7 +1132,7 @@ function pitchFor(X,H){const y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),
 function riseAim(dt){const l=L();if(l.kind!=='rise'||state!=='aim')return;let best=null,bd=1e9;
  smalls.forEach(o=>{if(!o.alive)return;const p=o.m.getWorldPosition(V(0,0,0)),ang=Math.atan2(-p.x,-p.z);const dd=Math.abs(ang-aimYaw);if(dd<bd){bd=dd;best={o,p};}});
  if(!best)return;const X=-best.p.z-.9,tF=X/(VMAX()*.85),H=best.p.y+best.o.rise*tF,pt=pitchFor(X,H);if(pt!=null)pitchL+=(pt-pitchL)*Math.min(1,dt*3);}
-function calcPitch(){if(!L().kind){pitchL=PITCH;return;}const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
+function calcPitch(){if(!L().kind){pitchL=PITCH;return;}if(L().kind==='house'){const hs=L().hs||.85,X=L().d-2.67*hs-.9,pt=(()=>{const y0=bow.position.y+.07,v=VMAX()*.97,a=G*X*X/(2*v*v),c=a+3.82*hs-y0,disc=X*X-4*a*c;return disc>0?Math.atan((X-Math.sqrt(disc))/(2*a)):PITCH;})();pitchL=clamp(pt,-.05,.35);return;}const X=L().d-0.9,H=aimHeight(),y0=bow.position.y+.07,v=VMAX()*.85,a=G*X*X/(2*v*v),c=a+H-y0,disc=X*X-4*a*c;
  pitchL=disc>0?clamp(Math.atan((X-Math.sqrt(disc))/(2*a)),-.05,.35):PITCH;}
 function placeTarget(){const c=L();tgt.scale.setScalar(c.ts||.8);const x=c.mv?Math.sin(WT*.33)*c.mv:0,z=-c.d,ws=Math.min(1,Math.abs(wind));
  tgt.position.set(x,ground(x,z)-(flatG?(L().mv?0:.22):.05),z);tgt.rotation.z=Math.sin(WT*1.1)*.03*ws;tgt.rotation.x=Math.sin(WT*.8)*.02*ws;
