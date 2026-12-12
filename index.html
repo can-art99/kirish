@@ -1204,7 +1204,7 @@ function tutTick(){if(tutS<0){if(state==='aim'&&!tutDone('kiris-tut')&&lvl===0&&
  else if(tutS===3&&(!F||F.spun||state!=='flight'))tutEnd();}
 const AMB={w:null,g:null,next:4,lv:0};
 // background music: tracks play one after another with a 3 s crossfade, quietly under the effects
-const MUS={names:['muzik-1'],raw:{},buf:{},i:0,G:null,end:0,lv:0};
+const MUS={names:['muzik-1','muzik-2'],raw:{},buf:{},i:0,G:null,end:0,lv:0};
 MUS.names.forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{MUS.raw[n]=b;musDecode();}).catch(()=>{});});
 function musDecode(){if(!AC)return;for(const n in MUS.raw){const b=MUS.raw[n];delete MUS.raw[n];try{AC.decodeAudioData(b,d=>{MUS.buf[n]=d;},()=>{});}catch(e){}}}
 function musStart(at){const ns=MUS.names.filter(n=>MUS.buf[n]);if(!ns.length)return;const b=MUS.buf[ns[MUS.i++%ns.length]],X=3;
