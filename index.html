@@ -722,18 +722,18 @@ const LEVELS=[
  {r:'Ay ışığı',n:'Bardak kulesi',kind:'tower',d:32,w:.6,st:[4.5,6.5,8],tip:'Alttan vurursan üsttekiler de devrilir.'},
  {r:'Ay ışığı',n:'Rüzgârda balonlar',kind:'balloons',d:36,w:1.5,drift:1,st:[4,6,7.5]},
  {r:'Ay ışığı',n:'Karma',kind:'mix',d:34,w:.6,ob:[{x:0,f:.55,r:.5}],st:[4,6,7.5],tip:'Ağacın ardında bardaklar ve balonlar. Falso serbest.'},
- {r:'Seken toplar',n:'Zıp zıp',kind:'bounce',d:22,w:0,hop:[1.8,1],st:[4,6,8],tip:'Toplar arada bir zıplıyor. Havadayken vur: 10 puan, yerdeyken 4.'},
- {r:'Seken toplar',n:'Yüksek sekiş',kind:'bounce',d:26,w:.3,hop:[1.8,.8],st:[4,6,8],tip:'Daha yükseğe ve daha sık sekiyorlar.'},
- {r:'Seken toplar',n:'Hızlı toplar',kind:'bounce',d:30,w:.5,hop:[1.3,.6],st:[4,6,7.5],tip:'Kısa ve hızlı zıplamalar. Zamanlamana güven.'},
+ {r:'Hareketli',n:'Zıp zıp',kind:'bounce',d:22,w:0,hop:[1.8,1],st:[4,6,8],tip:'Toplar arada bir zıplıyor. Havadayken vur: 10 puan, yerdeyken 4.'},
+ {r:'Hareketli',n:'Yüksek sekiş',kind:'bounce',d:26,w:.3,hop:[1.8,.8],st:[4,6,8],tip:'Daha yükseğe ve daha sık sekiyorlar.'},
+ {r:'Hareketli',n:'Hızlı toplar',kind:'bounce',d:30,w:.5,hop:[1.3,.6],st:[4,6,7.5],tip:'Kısa ve hızlı zıplamalar. Zamanlamana güven.'},
+ {r:'Hareketli',n:'Hızlı bant',kind:'slide',d:32,w:.6,sp:1.9,st:[4,6,7.5],tip:'Bardaklar bantta hızla kayıyor, rüzgâr da var. Zamanlama her şey.'},
  {r:'Usta işi',n:'Kayan bardaklar',kind:'slide',d:26,w:0,sp:1.1,st:[4,6,8],tip:'Bardaklar masada kayıyor. Önünü kestir, biraz ileri nişan al.'},
  {r:'Usta işi',n:'Yükselen balonlar',kind:'rise',d:28,w:.3,st:[4,6,8],tip:'Balonlar yerden süzülüp yükseliyor. Kaçmadan patlat.'},
  {r:'Usta işi',n:'Dar aralık',d:40,w:.6,mv:1.4,ob:[{x:-1.05,f:.6,r:.5},{x:1.05,f:.6,r:.5}],st:[4,6,7.5],tip:'Hedef iki ağacın arkasında kayıyor. Aradan geçir ya da falso ver.'},
  {r:'Usta işi',n:'Minik hedef',d:34,w:.5,ts:.42,st:[4,6,7.5],tip:'Hedef her zamankinin yarısı kadar. Sakin ol, tam ortaya.'},
- {r:'Usta işi',n:'Hızlı bant',kind:'slide',d:32,w:.6,sp:1.9,st:[4,6,7.5],tip:'Bant hızlandı, rüzgâr da var. Zamanlama her şey.'},
- {r:'Cam ev',n:'Cam ev',kind:'house',d:27,hs:1,w:0,st:[5,7,8.5],tip:'Camları kır! Tam gerersen üst kat, yarıya yakın gerersen alt kat. Küçük üst camlar 10 puan.'},
- {r:'Cam ev',n:'Rüzgârlı sokak',kind:'house',d:30,hs:.95,w:.5,st:[5,7,8.5],tip:'Rüzgâr oku kaydırıyor. Kırık cam az puan verir, sağlam cam seç.'},
- {r:'Cam ev',n:'Gece nöbeti',kind:'house',d:31,hs:.95,w:.3,night:1,st:[5,7,8.5],tip:'Gece fenerler yanıyor. Parlayan camları hedefle.'},
- {r:'Cam ev',n:'Uzak mahalle',kind:'house',d:38,w:.4,hs:.9,st:[4.5,6.5,8],tip:'Ev uzakta. Okun düşüşünü hesapla, yolu takip et.'}];
+ {r:'Cam ev',n:'Cam ev',kind:'house',d:27,hs:1,w:0,st:[5,7,9],tip:'Camları kır! Tam gerersen üst kat, yarıya yakın gerersen alt kat. Küçük üst camlar 10 puan.'},
+ {r:'Cam ev',n:'Rüzgârlı sokak',kind:'house',d:30,hs:.95,w:.5,ob:[{x:-1.5,f:.72,r:.55}],st:[5,7,9],tip:'Rüzgâr ve önde bir ağaç var. Kırık cam az puan verir, sağlam cam seç.'},
+ {r:'Cam ev',n:'Gece nöbeti',kind:'house',d:31,hs:.95,w:.3,night:1,kite:1,st:[5,7,9],tip:'Önünden uçurtma geçiyor, ona takılırsan atış boşa gider. Arayı kolla.'},
+ {r:'Cam ev',n:'Uzak mahalle',kind:'house',d:38,w:.4,hs:.9,kite:2,ob:[{x:-1.3,f:.6,r:.5},{x:1.6,f:.75,r:.5}],st:[4.5,6.5,8.5],tip:'Ev uzakta, önünde ağaçlar ve iki uçurtma var. Sabırlı ol.'}];
 const KIND_TAG={house:'cam kırma',slide:'kayan bardak',rise:'yükselen balon',bounce:'seken top',cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
 const UPS=[
  {k:'pow',n:'Güçlü kiriş',d:'Ok daha hızlı ve daha düz gider'},
@@ -743,9 +743,9 @@ const UPS=[
  {k:'quiver',n:'Sadak',d:'Bir ok fazla atarsın, en iyi 3 atışın sayılır'}];
 const COST=[80,180,320],CURVE_A=11,G=9.8,PITCH=.122;let pitchL=PITCH;
 const MSG={10:'Tam orta!',8:'Çok iyi',6:'İyi atış',4:'Kenardan',2:'Zar zor',1:'Çerçeveye'};
-const PR={stars:[],coins:0,up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[],arr:[],tgt:[]}};
-try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.own,o.own||{});}}catch(e){}
-const save=()=>{try{localStorage.setItem('kiris-prog',JSON.stringify(PR));}catch(e){}};
+const PR={mv:1,stars:[],coins:0,up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[],arr:[],tgt:[]}};
+try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];if(!o.mv&&PR.stars.length>23){const z=PR.stars;PR.stars=z.slice(0,23).concat([z[27]||0],z.slice(23,27),z.slice(28));PR.mv=1;var MIGRATED=1;}PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.own,o.own||{});}}catch(e){}
+const save=()=>{try{localStorage.setItem('kiris-prog',JSON.stringify(PR));}catch(e){}};if(typeof MIGRATED!=='undefined')save();
 const U=k=>PR.up[k]||0;
 const VMAX=()=>60+U('pow')*5,ARROWS=()=>L().kind==='apple'?1:L().kind==='bounce'?3:3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
 let germeH=null,germeDone=false,germeTop=0,germeRise=0,shots=[],drawT0=0,falsoT=0,lvl=0,state='menu',shot=0,lScore=0,streak=0,curve=0,firstShot=true,prevPanel='menu';
@@ -790,7 +790,7 @@ const RICON={'Açıklık':'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#
  'Sık orman':'<path d="M12 3l5 7h-2.5l4 6H5.5l4-6H7z" fill="#1c2846"/><path d="M12 16v5" stroke="#1c2846" stroke-width="2.4"/>',
  'Gece':'<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#1c2846"/>',
  'Panayır':'<path d="M6.5 6h11l-1.6 14H8.1z" fill="#1c2846"/><path d="M6 6h12" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/>',
- 'Seken toplar':'<circle cx="12" cy="9" r="5.5" fill="#1c2846"/><path d="M5 20.5h14" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/><path d="M8 17.5h8" stroke="#1c2846" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
+ 'Hareketli':'<circle cx="12" cy="9" r="5.5" fill="#1c2846"/><path d="M5 20.5h14" stroke="#1c2846" stroke-width="2.4" stroke-linecap="round"/><path d="M8 17.5h8" stroke="#1c2846" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
   'Cam ev':'<path d="M4 11l8-6.5 8 6.5V20H4z" fill="#1c2846"/><rect x="7" y="12.5" width="3.5" height="3.5" fill="#ffd166"/><rect x="13.5" y="12.5" width="3.5" height="3.5" fill="#ffd166"/>',
   'Usta işi':'<path d="M12 2.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="#1c2846"/>',
  'Ay ışığı':'<path d="M13.5 4a7.5 7.5 0 1 0 6.5 11.3A6 6 0 0 1 13.5 4z" fill="#1c2846"/><path d="M19 3.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#1c2846"/>'};
@@ -936,7 +936,14 @@ function buildSmalls(){while(smG.children.length)smG.remove(smG.children[0]);sma
    const sh=new THREE.Group();g.add(sh);sh.visible=false;
    [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const tri=new THREE.Shape();tri.moveTo(sx*w/2,sy*h/2);tri.lineTo(sx*w/2-sx*w*rnd(.25,.45),sy*h/2);tri.lineTo(sx*w/2,sy*h/2-sy*h*rnd(.25,.45));tri.lineTo(sx*w/2,sy*h/2);
     const m=new THREE.Mesh(new THREE.ShapeGeometry(tri),glassM);m.position.z=.01;sh.add(m);});
-   smalls.push({type:'win',m:g,alive:true,r:0,glass,mu,sh,w,h,v,wx:x*hs,wy:y*hs,wz:-d+2.67*hs,hw:w*hs/2+.05,hh:h*hs/2+.05,broken:false});});
+   smalls.push({type:'win',m:g,alive:true,r:0,glass,mu,sh,w,h,v,wx:x*hs,wy:y*hs,wz:-d+2.67*hs,hw:w*hs/2,hh:h*hs/2,broken:false});});
+  for(let k=0;k<(l.kite||0);k++){const g=new THREE.Group(),c=[0xe85d4f,0x4fa3d9][k%2];
+   const sh=new THREE.Shape();sh.moveTo(0,.75);sh.lineTo(.5,0);sh.lineTo(0,-.6);sh.lineTo(-.5,0);sh.lineTo(0,.75);
+   const kt=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.6}));g.add(kt);
+   [[.035,1.35,0,0],[1.0,.035,0,0]].forEach(([a,b2])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b2,.03),mat(0x5a3f2c));m.position.z=.02;g.add(m);});
+   for(let t=0;t<5;t++){const bw=new THREE.Mesh(new THREE.PlaneGeometry(.16,.1),new THREE.MeshStandardMaterial({color:t%2?0xffd166:0xffffff,side:THREE.DoubleSide}));bw.position.set(Math.sin(t)*.06,-.7-t*.22,0);g.add(bw);}
+   const fz=-d*(k?.62:.5),ky=k?2.9:2.4;g.position.set(0,ky,fz);smG.add(g);
+   smalls.push({type:'kite',m:g,alive:true,r:.62,kz:fz,ky,amp:k?3.2:3.6,sp:k?.75:.55,ph:k*2.1});}
   smalls.push({type:'wall',m:S,alive:true,r:0,wx:0,wy:2.5*hs,wz:-d+2.7*hs,hw:4.2*hs,hh:2.6*hs});}
  if(l.kind==='slide'){const tb=addTable(4.8,0);[-1.8,-.6,.6,1.8].forEach((x,i)=>{const c=cupMesh(i);c.position.set(x,1.75,0);tb.add(c);smalls.push({type:'cup',m:c,r:.27,alive:true,row:0,x,sx:x,slide:1});});}
  if(l.kind==='rise'){[-2.2,-.75,.75,2.2].forEach((x,i)=>{const {g,col,bot}=mkBalloon(i+1);const st=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.7,4),mat(0xf2efe9));st.position.y=bot-.35;g.add(st);
@@ -984,13 +991,15 @@ function hitSmall(o,pos,dir,base){const l=L();
  else if(o.type==='win'){const fresh=!o.broken;if(fresh)breakWin(o,dir,pos);else{sfx.thunk();burst(pos,0x9a8f84,6,1.2,2);}
   loose.push({a:F.a,v:F.vel.clone().multiplyScalar(.18)});FX.hit={w:pos.clone(),p:base,t0:T};F.res={type:'hit',at:pos.clone()};
   if(fresh&&base===10){burst(pos,0xffd166,16,3,4);play('tam-isabet',.7);}haptic(fresh?[25,25,45]:15);endShot(base,fresh?'':'Kırık camdan içeri');return;}
+ else if(o.type==='kite'){o.alive=false;smG.attach(o.m);o.m.attach(F.a);falling.push({m:o.m,v:dir.clone().multiplyScalar(2).add(V(0,1.5,0)),w:V(rnd(-3,3),rnd(-2,2),rnd(-6,6))});sfx.thunk();burst(pos,0xffffff,8,1.5,2);stuck.push(F.a);F.res={type:'kite',at:pos.clone()};haptic(20);endShot(0,'Uçurtmaya takıldı');return;}
  else if(o.type==='wall'){play('duvar-darbe',.8)||sfx.thunk();play('saplanma',.5,.9);burst(pos,0xb9a58c,12,1.8,2.5);stuck.push(F.a);F.res={type:'wall',at:pos.clone()};haptic(20);endShot(0,'Duvara saplandı');return;}
  else if(o.type==='apple'){o.alive=false;F.a.attach(o.m);sfx.clink();play('saplanma',.8,1.1);burst(pos,0xf2e6c0,10,1.6,2.5);loose.push({a:F.a,v:F.vel.clone()});}
  else{o.m.attach(F.a);play('saplanma',1,base===10?1.05:1)||sfx.thunk();if(base===10)bullseye();}
  if(o.type!=='disc'&&o.type!=='cup')stuck.push(F.a);else stuck.push(F.a);
  FX.hit={w:pos.clone(),p:base,t0:T};F.res={type:'hit',at:pos.clone()};haptic(base===10?[30,20,60]:15);endShot(base,'');}
 function updSmalls(dt){const l=L();if(!l.kind)return;
- smalls.forEach(o=>{if(o.rise&&o.alive){o.by+=dt*o.rise;if(o.by>7.2){o.by=.2;o.bx=rnd(-2.6,2.6);}}
+ smalls.forEach(o=>{if(o.type==='kite'&&o.alive){o.m.position.x=Math.sin(WT*o.sp+o.ph)*o.amp;o.m.position.y=o.ky+Math.sin(WT*1.7+o.ph)*.35;o.m.rotation.z=Math.sin(WT*1.3+o.ph)*.25;}
+  if(o.rise&&o.alive){o.by+=dt*o.rise;if(o.by>7.2){o.by=.2;o.bx=rnd(-2.6,2.6);}}
   if(o.slide&&o.alive){let x=o.sx+WT*(l.sp||1);x=((x+2.3)%4.6+4.6)%4.6-2.3;o.m.position.x=x;o.x=x;o.m.scale.setScalar(clamp((2.3-Math.abs(x))/.35,0,1));}
   if(o.type==='balloon'&&o.alive){o.m.position.y=o.by+Math.sin(WT*1.3+o.ph)*.22;o.m.position.x=o.bx+Math.sin(WT*.5+o.ph)*(l.drift?1.1:.25)+(l.drift?wind*.4:0);o.m.rotation.z=Math.sin(WT*.9+o.ph)*.08;}
   if(o.type==='disc')o.piv.rotation.z=Math.sin(WT*1.45)*.5;
