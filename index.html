@@ -1093,8 +1093,8 @@ function update(dt){
  if(tDraw<.05||state!=='aim'){germeDone=false;germeTop=0;}else if(tDraw<germeTop-.15){germeDone=false;germeTop=tDraw;}
  if(!SAMP.germe){if(draw-lastCreak>.09){sfx.creak(draw);lastCreak=draw;}else if(draw<lastCreak-.09)lastCreak=draw;}
  if(state==='aim'&&draw>.8)hold+=dt;else hold=Math.max(0,hold-dt*2.5);
- const hold0=1.3+U('stb')*.8;sway=0;
- if(false){pD=null;tDraw=0;hold=0;toast('Of…','Kolun yoruldu, biraz erken bırak',true);}
+ const hold0=2.2+U('stb')*.9;sway=clamp((hold-hold0)/1.7,0,1);
+ if(state==='aim'&&sway>=1){pD=null;tDraw=0;hold=0;sway=0;recoil=.06;haptic([30,50,30]);toast('Of…','Kolun yoruldu, biraz erken bırak',true);}
  const sx=(Math.sin(T*1.7)*.6+Math.sin(T*3.1+1)*.4)*sway*.05+Math.sin(T*1.1)*.003;
  const sy=(Math.sin(T*2.3+.5)*.6+Math.sin(T*4.2)*.4)*sway*.04+Math.sin(T*.9)*.004;
  recoil*=Math.exp(-dt*6);
