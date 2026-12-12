@@ -3,6 +3,10 @@ name: iOS TestFlight
 # Otomatik yükleme kapalı: TestFlight'a yalnızca elle (Actions > Run workflow) gönderilir.
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: 'TestFlight notu (Neyi test etmeli). Boşsa son commit başlığı yazılır.'
+        default: ''
 
 concurrency:
   group: ios-testflight
@@ -98,3 +102,22 @@ jobs:
             -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+  notes:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: TestFlight notunu yaz
+        env:
+          NOTES_IN: ${{ github.event.inputs.notes }}
+        run: |
+          NOTES="${NOTES_IN:-$(git log -1 --format=%s)}" node mobile/asc-notes.mjs
