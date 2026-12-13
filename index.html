@@ -366,6 +366,8 @@ body.tut #hint{visibility:hidden}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="esinti-fx.js"></script>
+<script src="software.js"></script>
+<script src="realism.js"></script>
 <script>
 // Save mirror: on the iPhone/Android app every save is also written to the app's native storage,
 // and restored from there if the web storage was ever cleared.
@@ -584,7 +586,7 @@ function plain(geo){for(const k in geo.attributes){const a=geo.attributes[k],src
  geo.setAttribute(k,new THREE.BufferAttribute(arr,z,false));}}
 function fixMats(root){root.traverse(o=>{if(!o.isMesh)return;plain(o.geometry);const m=o.material;
  if(!m.userData.fixed){m.userData.fixed=1;
- 
+
  if(m.color)m.color.convertLinearToSRGB();if(m.emissive)m.emissive.convertLinearToSRGB();
  ['map','emissiveMap'].forEach(k=>{if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true;}});
  if(/Atmosfer|Işıklı|Gökyüzü|hale|Güneş/.test(m.name)){m.fog=false;}if('metalness' in m)m.metalness=Math.min(m.metalness,.15);if('roughness' in m)m.roughness=Math.max(m.roughness,.55);}
@@ -599,7 +601,7 @@ function loadModel(kind,name){const key=kind+':'+name;if(MODELS[key])return Prom
  else if(kind==='arr'){const a=ARRS[name];p=loadGLB(a.f).then(o=>{if(a.nz){const k=TIP/.885;return {group:bake(o,M4(k,0,0,0, 0,k,0,0, 0,0,k,-.385*k)).group};}if(a.ay){const k=TIP/(.731+a.ay);return {group:bake(o,M4(k,0,0,0, 0,0,k,0, 0,-k,0,-a.ay*k)).group};}return {group:bake(o,new THREE.Matrix4()).group};});}
  else{const t=TGTS[name];p=loadGLB(t.f).then(sc=>{const g=new THREE.Group();g.add(sc);if(t.nw){const S=3.125;sc.scale.setScalar(S);sc.position.set(0,-1.22*S,0);return {group:g,faceY:.97*S,FZ:.066*S,HITR:.53*S};}if(t.old){const S=1.9;sc.scale.setScalar(S);sc.position.set(0,-1.58*S,-.153*S);return {group:g,faceY:3.3,FZ:.02,HITR:1.96};}
   return {group:g,faceY:2.755,FZ:.03,HITR:1.62};});}
- loading[key]=p.then(m=>{MODELS[key]=m;return m;},e=>{loading[key]=null;throw e;});return loading[key];}
+ loading[key]=p.then(m=>{art.finish(kind,name,m);MODELS[key]=m;return m;},e=>{loading[key]=null;throw e;});return loading[key];}
 const PROPS={},PROP_F={cup:['bardak-yakut','bardak-turkuaz','bardak-kraliyet'],bal:['balon-kirmizi','balon-mavi','balon-altin','balon-pembe'],ball:['top-basket','top-futbol','top-plaj'],masa:['masa'],sadak:['sadak'],ev:['ev-govde','ev-fener-sol','ev-fener-sag']};
 Object.values(PROP_F).flat().forEach(f=>loadGLB(f).then(sc=>{PROPS[f]=sc;}).catch(()=>{}));
 const prop=f=>PROPS[f]?PROPS[f].clone():null;
@@ -1261,6 +1263,8 @@ function resize(){const w=innerWidth,h=innerHeight;FX.el&&FX.el.setAttribute('vi
  baseFov=clamp(2*Math.atan(Math.tan(22*Math.PI/180)/camera.aspect)*180/Math.PI,50,82);camera.fov=baseFov;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 nock();aimCam();camPos.copy(cpD);camLook.copy(clD);show('menu');
+const stars=sky.children[0];
+const art=window.kirisVisuals({scene,renderer,camera,sky,hemiL,moonL,rimL,tgt,proc,sled,obG,VAL,readEnv:()=>envName});
 loadSkin('bow',SK.bow);loadSkin('arr',SK.arr);loadSkin('tgt',SK.tgt);setEnv('gunduz');
 
 // ---------- first-play tutorial and first falso tip
