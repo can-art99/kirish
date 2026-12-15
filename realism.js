@@ -127,7 +127,7 @@ const terrain=new T.Mesh(new T.PlaneGeometry(440,440).rotateX(-PI/2),new T.Shade
  fragmentShader:backdrop+grassLight+`
  varying vec3 w;uniform sampler2D grass,pathTex;
  void main(){
- vec2 p=w.xz; vec3 ray=w-cameraPosition;float dist=length(ray);
+ vec2 p=w.xz; vec3 ray=w-cameraPosition;
  float fleck=texture2D(cloud,p*.063).r;
  // The fine blades and gravel follow the ground. Broader patches are independent
  // of the cloud field, so a passing cloud never paints the grass black.
@@ -155,21 +155,13 @@ const terrain=new T.Mesh(new T.PlaneGeometry(440,440).rotateX(-PI/2),new T.Shade
  ground*=.88+.12*smoothstep(1.,2.8,length(p*vec2(1.4,.76)));
  ground*=mix(vec3(1.025,1.,1.),vec3(.358,.48,.73),night);
  ground+=night*vec3(.006,.021,.059);
- // Blend in projected depth: the last forty metres used to occupy only
- // a few pixels near the horizon. A fixed, world-space variation breaks up the edge.
- vec3 direction=normalize(ray);
- vec3 photo=vista(direction);
- float invRange=1./max(dist,1.);
- float variation=(fleck-.5)*.014+(grit-.5)*.005;
- float blend=1.-smoothstep(.011,.073,invRange+variation);
- // Bring the amber meadow into the blue hour palette before fading in
- // the photographic detail. Release the grade at the distant ridge.
- float meadow=1.-smoothstep(-.067,-.007,direction.y);
- vec3 balance=mix(vec3(.93,1.03,1.06),vec3(.51,.72,.94),night);
- vec3 ambient=mix(vec3(.0,.012,.025),vec3(.013,.056,.117),night);
- photo=mix(photo,photo*balance+ambient,meadow);
- photo*=1.-clamp(contact,0.,.39);
- ground=mix(ground,photo,blend);
+ // Keep the entire course opaque and anchored to world coordinates.
+ // The panorama begins past the longest lane, including the rear supports.
+ float range=length(p);
+ float warm=smoothstep(22.,76.,range)*(.32+.68*honey);
+ ground*=mix(vec3(1.),mix(vec3(1.14,1.04,.93),vec3(1.21,1.09,.91),night),warm);
+ float ridge=smoothstep(70.,154.,range+6.*(fleck-.5)+2.*(grit-.5));
+ ground=mix(ground,vista(normalize(ray)),ridge);
 
  gl_FragColor=vec4(ground,1.);
  }`
@@ -370,6 +362,8 @@ function cloth(name,r,z,root){
 function arrowShade(){
  for(const [root,{spots,z}] of faces){
   if(!root.parent)continue;
+  // The stand follows lateral travel, independently of impact pitch.
+  faces.get(root).stand.quaternion.copy(root.parent.quaternion).invert();
   let i=0;
   for(const o of root.parent.children){
    if(o.name!=='kiris-arrow'||i>=4)continue;
@@ -434,16 +428,19 @@ function target(name,m){
   const a=PI*(i+.5)/6;
   if(edges>8)part(new T.SphereGeometry(.033,8,6),bronze,(r-.075)*Math.cos(a),(r-.075)*Math.sin(a),z-.01);
  }
+ const stand=new T.Group();stand.name='kiris-stand';root.add(stand);
+ faces.get(root).stand=stand;
  function plank(w,height,depth,x,y,Z,angle,axis='y'){
   const geo=new T.BoxGeometry(w,height,depth);surface(geo,axis,1.9,rand());
-  const mesh=part(geo,timber,x,y,Z);mesh.rotation.z=angle;return mesh;
+  const mesh=part(geo,timber,x,y,Z);stand.add(mesh);mesh.rotation.z=angle;return mesh;
  }
  for(const side of [-1,1]){
   plank(.23,h+.61,.31,side*.94,-h*.5,-.48,side*.159);
   plank(.21,h+.85,.23,side*.62,-h*.5,-1.16,side*.08).rotation.x=.44;
  }
  plank(2.63,.19,.23,0,-h+.86,-.215,0,'x');
- for(const s of [-1,1])part(new T.SphereGeometry(.047,8,6),bronze,s*1.07,-h+.86,-.105);
+ for(const s of [-1,1])stand.add(part(new T.SphereGeometry(.047,8,6),bronze,s*1.07,-h+.86,-.105));
+ for(const material of [timber,bronze])combine(stand,stand.children.filter(o=>o.material===material));
 }
 function finish(kind,name,m){
  if(kind==='tgt'){

@@ -542,8 +542,8 @@ const retT=canvasTex((g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s*
 const ret=new THREE.Sprite(new THREE.SpriteMaterial({map:retT,transparent:true,depthTest:false,depthWrite:false}));ret.renderOrder=10;ret.visible=false;scene.add(ret);
 const shockT0=canvasTex((g,s)=>{g.strokeStyle='#fff';g.lineWidth=s*.05;g.beginPath();g.arc(s/2,s/2,s*.42,0,7);g.stroke();});
 const shock=new THREE.Sprite(new THREE.SpriteMaterial({map:shockT0,color:0xffd166,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));shock.visible=false;scene.add(shock);
-const parts=[],pG=new THREE.BoxGeometry(.12,.12,.12);
-function burst(p,col,n,spd,up){for(let i=0;i<n;i++){const m=new THREE.Mesh(pG,new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.copy(p);scene.add(m);parts.push({m,v:V(rnd(-spd,spd),rnd(up*.4,up),rnd(-spd,spd)),l:1});}}
+const parts=[],pG=new THREE.OctahedronGeometry(.034);
+function burst(p,col,n,spd,up){for(let i=0;i<n;i++){const m=new THREE.Mesh(pG,new THREE.MeshBasicMaterial({color:col,transparent:true,depthWrite:false}));m.position.copy(p);scene.add(m);parts.push({m,v:V(rnd(-spd,spd),rnd(up*.4,up),rnd(-spd,spd)),l:1});}}
 
 // ---------- sound (synthesised)
 let AC=null,NB=null;
@@ -1021,7 +1021,7 @@ function hitSmall(o,pos,dir,base){const l=L();
  else if(o.type==='kite'){o.alive=false;smG.attach(o.m);o.m.attach(F.a);falling.push({m:o.m,v:dir.clone().multiplyScalar(2).add(V(0,1.5,0)),w:V(rnd(-3,3),rnd(-2,2),rnd(-6,6))});sfx.thunk();burst(pos,0xffffff,8,1.5,2);stuck.push(F.a);F.res={type:'kite',at:pos.clone()};haptic(20);endShot(0,'Uçurtmaya takıldı');return;}
  else if(o.type==='wall'){play('duvar-darbe',.8)||sfx.thunk();play('saplanma',.5,.9);burst(pos,0xb9a58c,12,1.8,2.5);stuck.push(F.a);F.res={type:'wall',at:pos.clone()};haptic(20);endShot(0,'Duvara saplandı');return;}
  else if(o.type==='apple'){o.alive=false;F.a.attach(o.m);sfx.clink();play('saplanma',.8,1.1);burst(pos,0xf2e6c0,10,1.6,2.5);loose.push({a:F.a,v:F.vel.clone()});}
- else{o.m.attach(F.a);play('saplanma',1,base===10?1.05:1)||sfx.thunk();if(base===10)bullseye();}
+ else{o.m.attach(F.a);play('saplanma',1,base===10?1.05:1)||sfx.thunk();if(base===10)bullseye(hx,hy);}
  if(o.type!=='disc'&&o.type!=='cup')stuck.push(F.a);else stuck.push(F.a);
  FX.hit={w:pos.clone(),p:base,t0:T};F.res={type:'hit',at:pos.clone()};haptic(base===10?[30,20,60]:15);endShot(base,'');}
 function updSmalls(dt){const l=L();if(!l.kind)return;
@@ -1122,11 +1122,11 @@ function fire(){const g=drawGrade(draw);
 function endShot(base,label){state='result';resT=0;const g=F?F.g:0;
  if(base){const sc=Math.round((.7*base+.3*g)*10)/10;shots.push(sc);toast(fmt1(sc),'İsabet '+base+' · Germe '+g);}
  else{shots.push(0);toast('Iska',(label||'Bir dahakine')+' · Germe '+g,true);}hud();}
-function bullseye(){const c=face.localToWorld(V(0,0,.25));burst(c,0xffd166,18,3,5);burst(c,0xffffff,10,2.5,4);burst(c,0xff7a6b,8,2.5,4);
+function bullseye(hx,hy){const c=face.localToWorld(V(hx,hy,FZ+.06));burst(c,0xffd166,18,3,5);burst(c,0xffffff,10,2.5,4);burst(c,0xff7a6b,8,2.5,4);
  shake=1;if(!play('tam-isabet',1))sfx.chime();const f=$('#flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),90);}
 function hitTarget(r,dir,hx,hy){const base=r>RR[0]?1:PTS[RR.reduce((k,rr,i)=>r<=rr?i:k,0)];
  F.a.position.addScaledVector(dir,.12);face.attach(F.a);stuck.push(F.a);
- wobV-=1.6+base*.12;if(!play('saplanma',1,base===10?1.05:1))sfx.thunk();burst(face.localToWorld(V(0,0,.2)),0xe9c58a,10,2,3);F.res={type:'hit'};
+ wobV-=1.6+base*.12;if(!play('saplanma',1,base===10?1.05:1))sfx.thunk();F.res={type:'hit'};
  if(base===10)bullseye();
  FX.hit={x:hx,y:hy,p:base,t0:T};
  haptic(base===10?[40,30,90]:15);endShot(base);}
