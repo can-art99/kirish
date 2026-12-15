@@ -117,6 +117,16 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 .lv s{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
 .lv s.on{background:#5fd3c6}
 .buy{margin:0;padding:10px 12px;min-height:44px;min-width:84px;font-size:16px}
+.upActions{display:grid;gap:9px;width:88px}
+.upSwitch{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;padding:0 6px;margin:0;font-size:14px;color:#eef3ff;background:#ffffff0d;box-shadow:none;border:1px solid #ffffff30}
+.upSwitch i{display:block;width:31px;height:18px;border-radius:12px;background:#657387;padding:2px;box-sizing:border-box}
+.upSwitch i:after{content:'';display:block;background:white;border-radius:100%;width:14px;height:14px;transition:transform .15s}
+.upSwitch[aria-checked=true]{color:#82ecda;border-color:#5fd3c666;background:#5fd3c614}
+.upSwitch[aria-checked=true] i{background:#249e92}
+.upSwitch[aria-checked=true] i:after{transform:translateX(13px)}
+.upHint{font-size:14px;line-height:1.35;margin:-4px 0 12px;color:#c5d5e3}
+.lv{align-items:center}
+.lv em{font-size:12px;font-style:normal;color:#a6e5db}
 .buy:disabled{opacity:.4}
 .buy .coins{color:#2a1a55}
 .wide{width:100%;margin-top:22px}
@@ -261,7 +271,7 @@ body.ov .hud,body.ov .wind{visibility:hidden}
   <div class="top"><button class="back" data-go="back" aria-label="Geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Ekipman</h2><span class="coins" id="coins2"></span></div>
   <div class="seg" id="seg"><button data-t="bow" class="on">Yay</button><button data-t="arr">Ok</button><button data-t="tgt">Hedef</button></div>
   <div id="items"></div>
-  <h3>Geliştirmeler</h3>
+  <h3>Geliştirmeler</h3><p class="upHint">Geliştirmeleri ücretsiz açıp kapatabilirsin. Satın aldığın seviyeler korunur.</p>
   <div id="ups"></div>
 </div>
 <canvas id="conf" aria-hidden="true"></canvas>
@@ -745,10 +755,11 @@ const UPS=[
  {k:'quiver',n:'Sadak',d:'Bir ok fazla atarsın, en iyi 3 atışın sayılır'}];
 const COST=[80,180,320],CURVE_A=11,G=9.8,PITCH=.122;let pitchL=PITCH;
 const MSG={10:'Tam orta!',8:'Çok iyi',6:'İyi atış',4:'Kenardan',2:'Zar zor',1:'Çerçeveye'};
-const PR={mv:1,stars:[],coins:0,up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[],arr:[],tgt:[]}};
-try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];if(!o.mv&&PR.stars.length>23){const z=PR.stars;PR.stars=z.slice(0,23).concat([z[27]||0],z.slice(23,27),z.slice(28));PR.mv=1;var MIGRATED=1;}PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.own,o.own||{});}}catch(e){}
+const PR={mv:1,stars:[],coins:0,off:{},up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[],arr:[],tgt:[]}};
+try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];if(!o.mv&&PR.stars.length>23){const z=PR.stars;PR.stars=z.slice(0,23).concat([z[27]||0],z.slice(23,27),z.slice(28));PR.mv=1;var MIGRATED=1;}PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.off,o.off||{});Object.assign(PR.own,o.own||{});}}catch(e){}
 const save=()=>{try{localStorage.setItem('kiris-prog',JSON.stringify(PR));}catch(e){}};if(typeof MIGRATED!=='undefined')save();
-const U=k=>PR.up[k]||0;
+const purchased=k=>PR.up[k]||0;
+const U=k=>PR.off[k]?0:purchased(k);
 const VMAX=()=>60+U('pow')*5,ARROWS=()=>L().kind==='apple'?1:L().kind==='bounce'?3:3+U('quiver'),SPREAD=()=>[.016,.012,.009,.006][U('stb')],SIGHT=()=>[.45,.65,.85,1][U('sight')],CMAX=()=>2+U('curve');
 let germeH=null,germeDone=false,germeTop=0,germeRise=0,shots=[],drawT0=0,falsoT=0,lvl=0,state='menu',shot=0,lScore=0,streak=0,curve=0,firstShot=true,prevPanel='menu';
 let draw=0,tDraw=0,aimYaw=0,hold=0,sway=0,pD=null,wind=0,lastCreak=0;
@@ -819,8 +830,22 @@ function renderMenu(){const n=nextLevel(),t=totStars();$('#mStars').textContent=
  $('#play').textContent=n<0?'Tüm bölümler bitti · haritaya git':t===0&&n===0?'Oyna: bölüm 1':'Devam: bölüm '+(n+1);}
 function renderShop(){$('#coins2').textContent=PR.coins;renderItems();renderUps();}
 function renderUps(){
- $('#ups').innerHTML=UPS.map(u=>{const lv=U(u.k),max=lv>=3,c=COST[lv];
-  return '<div class="up"><div class="ut"><b>'+u.n+'</b><small>'+u.d+'</small><span class="lv">'+[0,1,2].map(k=>'<s'+(k<lv?' class="on"':'')+'></s>').join('')+'</span></div><button class="buy" data-u="'+u.k+'"'+(max||PR.coins<c?' disabled':'')+'>'+(max?'Tam':'<span class="coins">'+c+'</span>')+'</button></div>';}).join('');}
+ $('#ups').innerHTML=UPS.map(u=>{
+  const lv=purchased(u.k),max=lv>=3,c=COST[lv],on=!PR.off[u.k];
+  const bars=[0,1,2].map(i=>'<s'+(i<lv?' class="on"':'')+'></s>').join('');
+  const buy=max?'':'<button class="buy" data-u="'+u.k+'" aria-label="'+u.n+' seviye '+(lv+1)+', '+c+' altın"'+(PR.coins<c?' disabled':'')+'><span class="coins">'+c+'</span></button>';
+  const toggle=!lv?'':'<button type="button" class="upSwitch" role="switch" aria-label="'+u.n+'" data-toggle-up="'+u.k+'" aria-checked="'+on+'"><span>'+(on?'Açık':'Kapalı')+'</span><i aria-hidden="true"></i></button>';
+  return '<div class="up"><div class="ut"><b>'+u.n+'</b><small>'+u.d+'</small><span class="lv">'+bars+(max?'<em>Tam</em>':'')+'</span></div><div class="upActions">'+buy+toggle+'</div></div>';
+ }).join('');
+}
+$('#ups').addEventListener('click',e=>{
+ const button=e.target.closest('[data-toggle-up]');if(!button)return;
+ const k=button.dataset.toggleUp;if(!purchased(k))return;
+ PR.off[k]=!PR.off[k];save();
+ button.setAttribute('aria-checked',String(!PR.off[k]));
+ button.querySelector('span').textContent=PR.off[k]?'Kapalı':'Açık';
+ haptic(12);
+});
 function openMap(){renderMap();prevPanel='map';state='menu';show('map');}
 function openShop(){const v=panels.find(p=>!$('#'+p).classList.contains('hide'));if(v&&v!=='shop')prevPanel=v;renderShop();show('shop');}
 
@@ -1077,7 +1102,7 @@ $('#next').addEventListener('click',()=>{audio();startLevel(Math.min(lvl+1,LEVEL
 document.addEventListener('click',e=>{const t=e.target.closest('[data-go],.node,.buy');if(!t)return;audio();
  if(t.dataset.go){const g=t.dataset.go;if(g==='close'){show(settFrom);return;}if(g==='map'||g==='menu')leaveLevel();if(g==='map')openMap();else if(g==='shop')openShop();else if(g==='menu'){prevPanel='menu';state='menu';show('menu');}else show(prevPanel);return;}
  if(t.classList.contains('node')){if(!t.disabled)startLevel(+t.dataset.l);return;}
- const k=t.dataset.u,c=COST[U(k)];if(U(k)<3&&PR.coins>=c){burstAt(t,14);PR.coins-=c;PR.up[k]=U(k)+1;save();buySfx();haptic([15,30,25]);renderShop();coinBump();const card=$('[data-u="'+k+'"]');if(card)card.closest('.up').classList.add('got');}});
+ const k=t.dataset.u,lv=purchased(k),c=COST[lv];if(lv<3&&PR.coins>=c){burstAt(t,14);PR.coins-=c;PR.up[k]=lv+1;if(!lv)delete PR.off[k];save();buySfx();haptic([15,30,25]);renderShop();coinBump();const card=$('[data-toggle-up="'+k+'"]');if(card)card.closest('.up').classList.add('got');}});
 
 function drawGrade(p){const held=T-drawT0;
  const steady=10*(1-sway),tempo=held<.35?6:held<=2.6?10:Math.max(4,10-(held-2.6)*2.2),full=p>=.55?10:6+p/.55*4;
