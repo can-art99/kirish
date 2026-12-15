@@ -23,8 +23,8 @@
    '<text x="0" y="5" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-weight="bold" font-size="17" fill="'+c+'">'+text+'</text>'+
    (sub?'<rect x="-44" y="16" width="88" height="19" rx="9.5" fill="#253039"/><text x="0" y="29" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-weight="bold" font-size="10" letter-spacing=".7" fill="#ffdd98">'+sub+'</text>':'')+'</g>';
  }
- function impact(x,y,age,points,still=false){
-  const perfect=points===10,col=perfect?'#ffda81':'#c1ebd8';let out='';
+ function impact(x,y,age,points,still=false,center=points===10){
+  const perfect=center,col=perfect?'#ffda81':'#c1ebd8';let out='';
   const dur=perfect?1.05:.61;
   if(!still&&age>=0&&age<dur){
    const f=clamp(age/dur),expand=1-Math.pow(1-f,3),r=(perfect?9:4)+(perfect?34:13)*expand;
