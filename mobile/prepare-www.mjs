@@ -14,7 +14,7 @@ rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
 
 // 1) Oyun dosyaları
-for (const f of ['models', 'ses', 'esinti-fx.js', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.svg']) {
+for (const f of ['art', 'software.js', 'realism.js', 'vadi.webp', 'gece.webp', 'models', 'ses', 'esinti-fx.js', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.svg']) {
   const src = join(root, f);
   if (existsSync(src)) cpSync(src, join(www, f), { recursive: true });
 }
@@ -55,3 +55,4 @@ if (/https:\/\/(cdn|cdnjs)\./.test(html)) throw new Error('CDN bağlantısı kal
 writeFileSync(join(www, 'index.html'), html);
 
 console.log('www hazır:', www);
+
