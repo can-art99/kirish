@@ -255,7 +255,7 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 </style>
 <div id="vig"></div>
 <header class="hud">
-  <div class="pill" id="round">Tur 1 · Isınma</div>
+  <div class="pill" id="round">Bölüm 1</div>
   <div class="score"><b id="score">–</b><small>ortalama</small></div>
   <div class="hr"><button class="sbtn" id="pauseBtn" aria-label="Duraklat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.6" fill="#fff3d6"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.6" fill="#fff3d6"/></svg></button><button class="sbtn" id="sndBtn" aria-label="Ses ayarları"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="#fff3d6"/><path id="sndW" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#fff3d6" stroke-width="1.9" stroke-linecap="round"/><path id="sndX" d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#ffb4a8" stroke-width="2" stroke-linecap="round" style="display:none"/></svg></button><div class="pill quiver" id="quiver"></div></div>
 </header>
@@ -308,6 +308,7 @@ body.ov .hud,body.ov .wind{visibility:hidden}
 <div id="burst" aria-hidden="true"></div>
 <style>
 .hr{display:flex;gap:8px;align-items:flex-start}
+@media(max-width:360px){.hud{padding-inline:8px;gap:3px}.hud .score{margin-inline:1px}.hud .hr{gap:4px}body:not(.free) #round{padding-inline:7px;flex-shrink:0}.hud .quiver{padding-inline:6px}}
 .sbtn{pointer-events:auto;width:40px;height:40px;min-height:40px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(26,18,66,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);box-shadow:none}
 .sbtn svg{width:22px;height:22px}
 .sbtn:active{transform:none;box-shadow:none}
@@ -1151,7 +1152,7 @@ function show(id){
 if(id==='menu')renderMenu();panels.forEach(p=>$('#'+p).classList.toggle('hide',p!==id));document.body.classList.toggle('ov',!!id);}
 function avgScore(){if(!shots.length)return 0;const b=shots.slice().sort((a,c)=>c-a).slice(0,3);return b.reduce((a,c)=>a+c,0)/b.length;}
 const fmt1=v=>(Math.round(v*10)/10).toFixed(1);
-function hud(){if(free){$('#round').textContent=free.sec+' sn';$('#score').textContent=free.points;return;}$('#round').textContent='Bölüm '+(lvl+1)+' · '+L().n;lScore=avgScore();$('#score').textContent=shots.length?fmt1(lScore):'–';
+function hud(){if(free){$('#round').textContent=free.sec+' sn';$('#score').textContent=free.points;return;}$('#round').textContent='Bölüm '+(lvl+1);lScore=avgScore();$('#score').textContent=shots.length?fmt1(lScore):'–';
  $('#quiver').innerHTML=Array.from({length:ARROWS()},(_,i)=>'<i class="'+(i<shot?'u':'')+'"></i>').join('');
  $('#windVal').textContent=Math.abs(wind).toFixed(1);const a=$('#windArrow');a.style.transform='scaleX('+(wind<0?-1:1)+')';a.style.opacity=Math.abs(wind)<.05?.25:1;
  }
