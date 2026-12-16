@@ -375,16 +375,17 @@ body.tut #hint{visibility:hidden}
   <div class="setrow"><b>Ses</b><button class="tog" id="sndTog" aria-label="Sesi aç veya kapat"></button></div>
   <div class="setrow"><b>Ses düzeyi</b><div class="vol"><button id="volDn" aria-label="Sesi azalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button><div class="vbar" id="vbar"></div><button id="volUp" aria-label="Sesi artır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div></div>
   <div class="setrow"><b>Müzik</b><button class="tog" id="musTog" aria-label="Müziği aç veya kapat"></button></div>
+  <div class="setrow"><b>Dil</b><button class="sec" id="langToggle">English</button></div>
   <div class="about"><button class="alink" data-info="gizlilik">Gizlilik</button><button class="alink" data-info="destek">Destek</button><span>Kirish 1.0</span></div>
 </div>
 <div class="sheet hide" id="info">
   <div class="top"><button class="back" id="infoBack" aria-label="Geri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="infoT">Gizlilik</h2></div>
   <div class="infob" id="info-gizlilik">
    <p>Kirish <b>hiçbir kişisel veri toplamaz</b>. Hesap, kayıt ya da giriş yoktur; adın, e-postan, konumun veya cihaz kimliğin istenmez.</p>
-   <p>Yıldızların, altınların, ekipmanların ve ses ayarların yalnızca <b>kendi cihazında</b> saklanır, hiçbir yere gönderilmez. Uygulamayı silersen bunlar da silinir.</p>
+   <p>Yıldızların, altınların, ekipmanların, Serbest Mod rekorun ve ses ayarların yalnızca <b>kendi cihazında</b> saklanır, hiçbir yere gönderilmez. Uygulamayı silersen bunlar da silinir.</p>
    <p>Oyunda reklam, analiz ya da takip aracı yoktur. Altınlar yalnızca oynayarak kazanılır, gerçek parayla satılmaz. Verilerin kimseyle paylaşılmaz.</p>
    <p>Uygulama tüm dosyalarını içinde taşır ve internet olmadan çalışır.</p>
-   <p class="mut">Tam metin: can-art99.github.io/kirish/privacy.html</p>
+   <p class="mut"><a style="color:white" href="https://can-art99.github.io/kirish/privacy.html" target="_blank" rel="noopener noreferrer">Gizlilik politikasının tamamı ↗</a></p>
   </div>
   <div class="infob" id="info-destek">
    <p>Bir sorun, öneri ya da soru için yaz: <b>tursucuerolcan2@gmail.com</b></p>
@@ -403,6 +404,7 @@ body.tut #hint{visibility:hidden}
   </div>
 </div>
 
+<script id="tuning" type="application/json">{}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="esinti-fx.js"></script>
@@ -412,15 +414,72 @@ body.tut #hint{visibility:hidden}
 // Save mirror: on the iPhone/Android app every save is also written to the app's native storage,
 // and restored from there if the web storage was ever cleared.
 (function(){const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Preferences;if(!P||!C.isNativePlatform||!C.isNativePlatform())return;
- const KEYS=['kiris-prog','kiris-skin','kiris-ses','kiris-tut','kiris-tut-f'],set0=Storage.prototype.setItem;
- Storage.prototype.setItem=function(k,v){set0.call(this,k,v);if(this===window.localStorage&&KEYS.includes(k))P.set({key:k,value:String(v)}).catch(()=>{});};
- if(localStorage.getItem('kiris-prog')==null){Promise.all(KEYS.map(k=>P.get({key:k}).catch(()=>null))).then(r=>{let any=false;
-   r.forEach((x,i)=>{if(x&&x.value!=null){set0.call(localStorage,KEYS[i],x.value);any=true;}});
-   if(any&&!sessionStorage.getItem('kiris-restored')){sessionStorage.setItem('kiris-restored','1');location.reload();}});}
- else KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)P.set({key:k,value:v}).catch(()=>{});});})();
+ const keys=['kiris-prog','kiris-skin','kiris-ses','kiris-tut','kiris-tut-f','kirish-mixed60','kiris-lang'];
+ const proto=Storage.prototype,put=proto.setItem,del=proto.removeItem,changed=new Set();
+ proto.setItem=function(k,v){put.call(this,k,v);if(this===window.localStorage&&keys.includes(k)){changed.add(k);P.set({key:k,value:String(v)}).catch(()=>{});}};
+ proto.removeItem=function(k){del.call(this,k);if(this===window.localStorage&&keys.includes(k)){changed.add(k);P.remove({key:k}).catch(()=>{});}};
+ Promise.all(keys.map(async key=>{try{
+  const value=localStorage.getItem(key);
+  if(value!=null){await P.set({key,value});return false}
+  const res=await P.get({key});
+  if(res?.value==null||changed.has(key)||localStorage.getItem(key)!=null)return false;
+  put.call(localStorage,key,res.value);
+  return key!=='kirish-mixed60';}catch{return false}
+ })).then(flags=>{if(flags.some(Boolean)&&!sessionStorage.getItem('kiris-restored')){sessionStorage.setItem('kiris-restored','1');location.reload()}}).catch(()=>{});
+})();
 
 {
 const $=s=>document.querySelector(s);
+const words={'Ses ayarları':'Sound settings','Kapat':'Close','Yaylar':'Bows','Oklar':'Arrows',"Isınma": "Warm-up", "Esinti": "Breeze", "Uzak atış": "Long shot", "Kayan hedef": "Moving target", "Ağacın ardı": "Behind the tree", "Eğri yol": "Winding path", "Rüzgârlı geçit": "Windy pass", "Saklambaç": "Hide and seek", "Uzun menzil": "Long range", "İki gövde": "Twin trunks", "Fırtına": "Storm", "Usta okçu": "Master archer", "Bardak dizisi": "Cup row", "Balonlar": "Balloons", "Sallanan hedef": "Swinging target", "Uzak bardaklar": "Distant cups", "Elma": "Apple", "Bardak kulesi": "Cup tower", "Rüzgârda balonlar": "Windborne", "Karma": "Medley", "Zıp zıp": "Bounce", "Yüksek sekiş": "High bounce", "Hızlı toplar": "Fast balls", "Hızlı bant": "Fast lane", "Kayan bardaklar": "Sliding cups", "Yükselen balonlar": "Rising balloons", "Dar aralık": "Narrow gap", "Minik hedef": "Tiny target", "Cam ev": "Glass house", "Rüzgârlı sokak": "Windy street", "Gece nöbeti": "Night watch", "Uzak mahalle": "Far district", "Noktalar okun yolunun başını gösterir, gerisi senin gözünde.": "Dots mark the start of your path. Trust your eye for the rest.", "Rüzgâr oku iter: nişanı rüzgârın tersine kaydır.": "Wind shifts the arrow. Adjust your aim against it.", "Hedef kayıyor, anı yakala.": "Time your shot as the target moves.", "Falso bölümü: bırakırken parmağını sağa ya da sola kaçır, ok o yöne kayar. Ok uçarken bir kez kaydırarak da verebilirsin.": "Swipe sideways on release or once in flight to curve your shot.", "Soldan dolanmak zor, diğer taraftan dene.": "Try the other side of the trees.", "Masadaki bardaklardan birini düşür. Her bardak 10 puan.": "Knock a cup off the table for 10 points.", "Balonlar hafifçe sallanıyor. Patlatan atış 10 puan.": "Pop a swaying balloon for 10 points.", "Küçük hedef ipte sallanıyor. Anı kolla.": "Wait for the hanging target to swing into place.", "Tek ok hakkın var: direğin tepesindeki elmayı vur.": "One shot. Hit the apple on the post.", "Alttan vurursan üsttekiler de devrilir.": "Hit the bottom cups to topple the stack.", "Ağacın ardında bardaklar ve balonlar. Falso serbest.": "Cups and balloons behind a tree. Try a curve.", "Toplar arada bir zıplıyor. Havadayken vur: 10 puan, yerdeyken 4.": "Hit a ball in the air for 10 points or on the ground for 4.", "Daha yükseğe ve daha sık sekiyorlar.": "The balls bounce higher and more often.", "Kısa ve hızlı zıplamalar. Zamanlamana güven.": "Short, fast bounces. Time your shot.", "Bardaklar bantta hızla kayıyor, rüzgâr da var. Zamanlama her şey.": "Fast cups and a crosswind. Timing matters.", "Bardaklar masada kayıyor. Önünü kestir, biraz ileri nişan al.": "Aim ahead of the sliding cups.", "Balonlar yerden süzülüp yükseliyor. Kaçmadan patlat.": "Pop the rising balloons before they escape.", "Hedef iki ağacın arkasında kayıyor. Aradan geçir ya da falso ver.": "Find the gap between the trees or curve around them.", "Hedef her zamankinin yarısı kadar. Sakin ol, tam ortaya.": "Half the usual size. Go for the center.", "Camları kır! Tam gerersen üst kat, yarıya yakın gerersen alt kat. Küçük üst camlar 10 puan.": "Break the windows. A full draw reaches the top floor, half reaches the lower floor. Small upper panes score 10.", "Rüzgâr ve önde bir ağaç var. Kırık cam az puan verir, sağlam cam seç.": "Watch the wind and tree. Intact windows score more.", "Önünden uçurtma geçiyor, ona takılırsan atış boşa gider. Arayı kolla.": "Watch for the kite. Wait for an opening.", "Ev uzakta, önünde ağaçlar ve iki uçurtma var. Sabırlı ol.": "Distant windows, trees and two kites. Take your time.", "Tutulma": "Eclipse", "Defne": "Laurel", "Ahşap yay": "Wooden bow", "Çınar yay": "Plane tree bow", "Safir yay": "Sapphire bow", "Sultan yay": "Sultan bow", "Tutulma oku": "Eclipse arrow", "Defne oku": "Laurel arrow", "Kızıl tüy": "Crimson feather", "Altın tüy": "Gold feather", "Klasik ok": "Classic arrow", "Altın uçlu": "Golden tip", "Zümrüt ok": "Emerald arrow", "Çember": "Octagon", "Klasik hedef": "Classic target", "Osmanlı hedef": "Ottoman target", "Kraliyet hedef": "Royal target", "Gece mavisi, dengeli gövde": "Midnight blue, balanced frame", "Sıcak tonlu, defne süslemeli": "Warm colors and laurel leaves", "Klasik avcı yayı, ceviz gövde": "Classic walnut finish", "Açık ahşap, deri kabzalı": "Light wood and leather", "Mavi gövde, altın işlemeli": "Blue with gold inlay", "Pembe ve altın, saray işi": "Pink and gold palace design", "Mavi tüylü, ince uç": "Blue feathers and a fine tip", "Turuncu tüylü": "Orange feathers", "Kırmızı tüyler, çelik uç": "Red feathers and steel tip", "Parlak sarı tüyler, uzun gövde": "Long shaft with yellow feathers", "Ahşap gövde, krem tüy": "Wood and cream feathers", "Mavi gövde, pembe tüy, altın uç": "Blue shaft, pink feathers and gold tip", "Gri gövde, turkuaz tüy": "Gray with turquoise feathers", "Gökyüzü bezemeli hedef": "Celestial details", "Defne yaprağı bezemeli": "Laurel leaf trim", "Kırmızı beyaz sekizgen panayır hedefi": "Red and white carnival target", "Beş halkalı, ahşap ayaklı": "Five rings on a wooden stand", "Lacivert, altın bezemeli çerçeve": "Navy frame with gold details", "Ceviz zemin, kırmızı ve altın": "Walnut, red and gold", "Açıklık": "Clearing", "Sık orman": "Deep woods", "Gece": "Night", "Panayır": "Fair", "Ay ışığı": "Moonlight", "Hareketli": "On the move", "Usta işi": "Mastery", "ortalama": "average", "Rüzgâr": "Wind", "Aşağı çek: ger · Yana kaydır: nişan · Bırak: at": "Pull down · Slide to aim · Release", "Aşağı çek · Yana kaydır · Bırak": "Pull down · Slide to aim · Release", "Tahta": "Board", "Balon": "Balloon", "Top": "Ball", "Altın": "Gold", "Altın balon": "Gold balloon", "Tekrar oyna": "Play again", "Ana ekran": "Home", "Yıldızlar": "Stars", "Oyna": "Play", "Serbest Mod": "Free Play", "Bölümler": "Levels", "Ekipman": "Gear", "Nasıl oynanır": "How to play", "Yay": "Bow", "Ok": "Arrow", "Hedef": "Target", "Geliştirmeler": "Upgrades", "Geliştirmeleri ücretsiz açıp kapatabilirsin. Satın aldığın seviyeler korunur.": "Toggle upgrades for free. Your purchased levels are saved.", "Geç": "Skip", "Duraklatıldı": "Paused", "Devam et": "Resume", "Bölümü yeniden başlat": "Restart level", "Turu yeniden başlat": "Restart round", "Ayarlar": "Settings", "Harita": "Map", "Ses": "Sound", "Ses düzeyi": "Volume", "Müzik": "Music", "Dil": "Language", "Gizlilik": "Privacy", "Destek": "Support", "Gizlilik politikasının tamamı ↗": "Full privacy policy ↗", "hiçbir kişisel veri toplamaz": "collects no personal data", ". Hesap, kayıt ya da giriş yoktur; adın, e-postan, konumun veya cihaz kimliğin istenmez.": ". No account or sign-in is needed. We never ask for your name, email, location or device ID.", "Yıldızların, altınların, ekipmanların, Serbest Mod rekorun ve ses ayarların yalnızca": "Your stars, coins, gear, best Free Play score and sound settings are stored only on", "kendi cihazında": "your device", "saklanır, hiçbir yere gönderilmez. Uygulamayı silersen bunlar da silinir.": "and are never sent elsewhere. Deleting the app removes them.", "Oyunda reklam, analiz ya da takip aracı yoktur. Altınlar yalnızca oynayarak kazanılır, gerçek parayla satılmaz. Verilerin kimseyle paylaşılmaz.": "No ads, analytics or tracking. Coins can only be earned by playing. We do not share your data.", "Uygulama tüm dosyalarını içinde taşır ve internet olmadan çalışır.": "The app includes all game files and works offline.", "Bir sorun, öneri ya da soru için yaz:": "Questions or feedback? Email", "Falso nasıl verilir?": "How do I curve a shot?", "Ağaçlı bölümlerde ok uçarken parmağını bir kez sağa, sola, yukarı ya da aşağı kaydır. Her atışta bir kez kullanılır.": "In levels with trees, swipe left, right, up or down once during flight.", "Ses gelmiyor": "No sound?", "Telefonun sessiz modda olmasın; oyunda Ayarlar › Ses açık olsun.": "Disable silent mode and turn on Sound in Settings.", "İlerlemem nerede?": "Where is my progress?", "Yalnızca bu cihazda saklanır. Uygulamayı silersen ilerleme de silinir.": "Only on this device. Deleting the app erases your progress.", "Tekrar": "Retry", "Sonraki": "Next", "Seçili": "Selected", "Seç": "Select", "Önceki bölgeyi bitir": "Finish the previous region", "Açık": "On", "Kapalı": "Off", "Tam": "Max", "Güçlü kiriş": "Strong string", "Ok daha hızlı ve daha düz gider": "Faster, straighter shots", "Denge": "Balance", "Oklar nişan aldığın yerden daha az sapar": "Less variation around your aim", "Nişangâh": "Sight", "Yol çizgisi uzar; son seviyede rüzgârı da hesaba katar": "Longer guide with wind correction at max level", "Falso tüyleri": "Curve feathers", "Ağaçlı bölümlerde falso daha güçlü olur": "Stronger curves in levels with trees", "Sadak": "Quiver", "Bir ok fazla atarsın, en iyi 3 atışın sayılır": "One extra arrow. Your best three shots count.", "Yeni rekor!": "New record!", "Süre doldu": "Time’s up", "Tüm bölümler bitti": "All levels complete", "Oyna: bölüm 1": "Play level 1", "Bir daha dene": "Try again", "Parmağını aşağı çek": "Drag down", "Yay gerilir. Ne kadar çekersen o kadar uzağa gider.": "Draw further to reach farther.", "Gergin tutarken yana kaydır": "Slide sideways", "Nişanı sağa sola çevir.": "Aim left or right.", "Parmağını kaldır": "Lift your finger", "Ok uçar. Tam germe daha çok puan getirir.": "Release to shoot. Full draws score more.", "Ok uçarken bir yöne kaydır": "Swipe in flight", "Falso: ok o yöne hafifçe kayar. Atış başına bir kez.": "Curve your arrow once per shot.", "Kaydır: falso": "Swipe to curve", "Falso": "Curve", "Yeni yıldız!": "New star!", "Rekorun yükseldi": "New personal best", "Model yüklenemedi": "Could not load model", "Önceki görünüm kullanılıyor": "Using previous look", "Kolun titriyor!": "Unsteady!", "Nefesini tut…": "Hold steady…", "Of…": "Oops…", "Kolun yoruldu, biraz erken bırak": "Try releasing earlier", "Geri": "Back", "Kapat": "Close", "Duraklat": "Pause", "Sesi aç veya kapat": "Toggle sound", "Müziği aç veya kapat": "Toggle music", "Sesi azalt": "Volume down", "Sesi artır": "Volume up", "puan": "points", "Iska": "Miss"};
+let english=false;
+try{english=localStorage.getItem('kiris-lang')==='en'}catch{}
+const originals=new WeakMap();
+function translated(str){
+ if(!str||!str.trim())return str;
+ const t=str.trim();
+ if(Object.hasOwn(words,t))return str.replace(t,words[t]);
+ return str.replace(/^Bölüm (\d+) (.+)$/,(_,n,name)=>Object.hasOwn(words,name)?'Level '+n+' '+words[name]:_).replace(/^Devam: bölüm /,'Continue · Level ').replace(/^Bölüm (\d+) geçildi!/,'Level $1 complete!').replace(/^Bölüm /,'Level ').replace(/^Bölge /,'Region ')
+ .replace(/^(Level \d+ · )([^·]+?)(?= · |$)/,(_,p,n)=>p+(words[n]||n))
+ .replace('Serbest Mod','Free Play').replace(/(\d+) sn/g,'$1 s').replace(/(\d+) saniye/,'$1 seconds').replace(/(\d+) ok$/,'$1 arrows')
+ .replace(/^(Tahta|Altın balon|Balon|Top) /,m=>words[m.trim()]+' ').replace(' puan',' points').replace(' isabet',' hits').replace('Rekor','Best').replace('Iska · Yeniden dene','Miss · Try again')
+ .replace('3 yıldız için ','3 stars at ').replace(' ortalama',' average').replace('Ortalama ','Average ').replace('sonraki yıldız','next star').replace('tam puan!','perfect!')
+ .replace('İsabet ','Hit ').replace('Germe ','Draw ').replace(' altın',' coins').replace('Falso ','Curve ').replace('Toprağa saplandı','Ground').replace('Ağaca saplandı','Tree').replace('Duvara saplandı','Wall').replace('Kırık camdan içeri','Broken pane').replace('Uzağa gitti','Too far').replace('Uzaklara gitti','Too far').replace('Bir dahakine','Next time').replace('Uçurtmaya takıldı','Kite');
+}
+function translateNode(node){
+ if(node.nodeType===3){
+  const src=node.data,old=originals.get(node);
+  if(old&&src===old.result){if(!english){node.data=old.source;originals.delete(node)}return}
+  if(english){const result=translated(src);if(result!==src){originals.set(node,{source:src,result});node.data=result}}
+  return;
+ }
+ if(node.nodeType!==1||/^(SCRIPT|STYLE|CANVAS)$/.test(node.tagName))return;
+ if(node.hasAttribute('aria-label')){
+  const label=node.getAttribute('aria-label'),old=originals.get(node);
+  if(!english&&old&&label===old.result){node.setAttribute('aria-label',old.source);originals.delete(node)}
+  else if(english&&label!==old?.result){const result=translated(label);if(label!==result){originals.set(node,{source:label,result});node.setAttribute('aria-label',result)}}
+ }
+ for(const c of node.childNodes)translateNode(c);
+}
+const languageWatch=new MutationObserver(list=>{
+ for(const r of list){
+  if(r.type==='childList'){for(const n of r.addedNodes)translateNode(n)}
+  else translateNode(r.target);
+ }
+});
+function setLanguage(){
+ languageWatch.disconnect();document.documentElement.lang=english?'en':'tr';
+ $('#langToggle').textContent=english?'Türkçe':'English';
+ translateNode(document.body);
+ if(english)languageWatch.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label']});
+}
+$('#langToggle').onclick=()=>{english=!english;try{localStorage.setItem('kiris-lang',english?'en':'tr')}catch{}setLanguage()};
+setLanguage();
+
+const cfg=JSON.parse($('#tuning').textContent);
+const duration=(cfg.seconds??60)*1000,ceiling=cfg.quality??1.5;
+const recordKey=cfg.seconds&&cfg.seconds!==60?'kirish-mixed'+cfg.seconds:'kirish-mixed60';
+const scaleSound=(key,gain)=>gain*(cfg.audio?.[key]??1);
+
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -612,7 +671,7 @@ let MG=null;const SAMP={},RAW={};
 ['germe','saplanma','suzulme','tam-isabet','para','zafer','cam-kirilma','duvar-darbe'].forEach(n=>{fetch('ses/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>{RAW[n]=b;decodeAll();}).catch(()=>{});});
 function decodeAll(){if(!AC)return;for(const n in RAW){const b=RAW[n];delete RAW[n];try{AC.decodeAudioData(b,d=>{SAMP[n]=d;},()=>{});}catch(e){}}}
 function setVol(){if(MG)MG.gain.setTargetAtTime(SND.on?SND.vol:0,AC.currentTime,.03);try{localStorage.setItem('kiris-ses',JSON.stringify(SND));}catch(e){}}
-function play(n,v=1,rate=1){if(!AC||!SAMP[n])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SAMP[n];s.playbackRate.value=rate;g.gain.value=v;s.connect(g);g.connect(MG);s.start();return {s,g};}
+function play(n,v=1,rate=1){if(!AC||!SAMP[n])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SAMP[n];s.playbackRate.value=rate;g.gain.value=scaleSound(n,v);s.connect(g);g.connect(MG);s.start();return {s,g};}
 function stopS(h,fade=.06){if(!h||!AC)return;try{h.g.gain.setTargetAtTime(0,AC.currentTime,fade/3);h.s.stop(AC.currentTime+fade);}catch(e){}}
 function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.connect(AC.destination);MG.gain.value=SND.on?SND.vol:0;decodeAll();NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(AC.state==='suspended')AC.resume();}catch(e){AC=null;}}
 function env(node,g0,dur){const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(g0,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);g.connect(MG);return t;}
@@ -712,7 +771,7 @@ function alignPlat(V){if(!V.plat||V.aligned)return;V.aligned=1;const pl=V.plat;V
  const px=sx/n,pz=sz/n,MB=bowSkin(),tipX=MB?MB.tipX:1.16,az=bow.position.z+(MB?MB.sz:.25),k=V.root.scale.x;
  pl.scale.x*=tipX/px;pl.position.z+=(az-pz)/k;pl.position.y+=(bow.position.y-.03-top)/k;}
 const V3=()=>new THREE.Vector3();
-function envFor(l){return l&&(l.night||l.r==='Gece'||l.r==='Ay ışığı')?'gece':'gunduz';}
+function envFor(l){if(l?.theme)return l.theme;return l&&(l.night||l.r==='Gece'||l.r==='Ay ışığı')?'gece':'gunduz';}
 function setEnv(name){envName=name;const E=ENVS[name],V=VAL[name];
  if(!V){if(!loading['env:'+name]){loading['env:'+name]=1;loadGLB(E.file).then(sc=>{VAL[name]=prepValley(sc);if(envName===name)setEnv(name);
    const other=name==='gunduz'?'gece':'gunduz';if(!VAL[other]&&!loading['env:'+other]){loading['env:'+other]=1;loadGLB(ENVS[other].file).then(s2=>{VAL[other]=prepValley(s2);}).catch(()=>{loading['env:'+other]=0;});}})
@@ -806,6 +865,9 @@ const LEVELS=[
  {r:'Cam ev',n:'Rüzgârlı sokak',kind:'house',d:30,hs:.95,w:.5,ob:[{x:-1.5,f:.72,r:.55}],st:[5,7,9],tip:'Rüzgâr ve önde bir ağaç var. Kırık cam az puan verir, sağlam cam seç.'},
  {r:'Cam ev',n:'Gece nöbeti',kind:'house',d:31,hs:.95,w:.3,night:1,kite:1,st:[5,7,9],tip:'Önünden uçurtma geçiyor, ona takılırsan atış boşa gider. Arayı kolla.'},
  {r:'Cam ev',n:'Uzak mahalle',kind:'house',d:38,w:.4,hs:.9,kite:2,ob:[{x:-1.3,f:.6,r:.5},{x:1.6,f:.75,r:.5}],st:[4.5,6.5,8.5],tip:'Ev uzakta, önünde ağaçlar ve iki uçurtma var. Sabırlı ol.'}];
+for(const [i,l] of LEVELS.entries()){
+ const v=cfg.levels?.[i];if(v)Object.assign(l,v);
+}
 const KIND_TAG={house:'cam kırma',slide:'kayan bardak',rise:'yükselen balon',bounce:'seken top',cups:'bardak',balloons:'balon',swing:'sallanan',apple:'elma',tower:'kule',mix:'karma'};
 const UPS=[
  {k:'pow',n:'Güçlü kiriş',d:'Ok daha hızlı ve daha düz gider'},
@@ -813,7 +875,7 @@ const UPS=[
  {k:'sight',n:'Nişangâh',d:'Yol çizgisi uzar; son seviyede rüzgârı da hesaba katar'},
  {k:'curve',n:'Falso tüyleri',d:'Ağaçlı bölümlerde falso daha güçlü olur'},
  {k:'quiver',n:'Sadak',d:'Bir ok fazla atarsın, en iyi 3 atışın sayılır'}];
-const COST=[80,180,320],CURVE_A=11,G=9.8,PITCH=.122;let pitchL=PITCH;
+const COST=cfg.cost??[80,180,320],CURVE_A=11,G=9.8,PITCH=.122;let pitchL=PITCH;
 const MSG={10:'Tam orta!',8:'Çok iyi',6:'İyi atış',4:'Kenardan',2:'Zar zor',1:'Çerçeveye'};
 const PR={mv:1,stars:[],coins:0,off:{},up:{pow:0,stb:0,sight:0,curve:0,quiver:0},own:{bow:[],arr:[],tgt:[]}};
 try{const o=JSON.parse(localStorage.getItem('kiris-prog')||'null');if(o){PR.stars=o.stars||[];if(!o.mv&&PR.stars.length>23){const z=PR.stars;PR.stars=z.slice(0,23).concat([z[27]||0],z.slice(23,27),z.slice(28));PR.mv=1;var MIGRATED=1;}PR.coins=o.coins||0;Object.assign(PR.up,o.up||{});Object.assign(PR.off,o.off||{});Object.assign(PR.own,o.own||{});}}catch(e){}
@@ -855,12 +917,12 @@ function makeRange(){
   }
  }
  for(const [i,o] of rangeObjects.entries()){
-  o.version=0;o.d=[22,15,17,34,38][i];
+  o.version=0;o.d=(cfg.distances??[22,15,17,34,38])[i];
   o.cool=0;o.m.visible=true;o.m.scale.setScalar(1);smG.add(o.m);if(o.shadow)smG.add(o.shadow);
  }
 }
 function moveRange(dt){
- free.time+=dt*(free.flights.length?.45:1);
+ free.time+=dt*(cfg.speed??1)*(free.flights.length?.45:1);
  const t=free.time;
  for(const o of rangeObjects){
   const {m,air,r,side,id}=o,scale=sizeAt(o.d),span=o.d+4;
@@ -949,16 +1011,16 @@ function tickBoard(dt){
   relocate(practice);tgt.visible=true;wob=wobV=0;
  }
 }
-let free=null;
+let lastFrameReset=false;let free=null;
 const L=()=>free?practice:LEVELS[lvl];
-function freeBest(){try{return Number(localStorage.getItem('kirish-mixed60'))||0}catch{return 0}}
+function freeBest(){try{return Number(localStorage.getItem(recordKey))||0}catch{return 0}}
 function freeClock(){
  if(!free||!free.since)return;
  const now=performance.now();
  free.ms=Math.max(0,free.ms-now+free.since);free.since=now;
  const sec=Math.ceil(free.ms/1000);
  if(free.sec!==sec){free.sec=sec;$('#round').textContent=sec+' sn'}
- const tick=Math.floor(free.ms/50);if(tick!==free.tick){free.tick=tick;$('#ftLine').style.transform='scaleX('+free.ms/60000+')'}
+ const tick=Math.floor(free.ms/50);if(tick!==free.tick){free.tick=tick;$('#ftLine').style.transform='scaleX('+free.ms/duration+')'}
 }
 // Keep the HUD at native resolution. Reduce only the 3D buffer during timed play.
 function setRangeResolution(limit){
@@ -971,20 +1033,24 @@ function rangeBudget(dt){
  free.elapsed+=dt;free.frames++;
  if(free.elapsed<1.5)return;
  const fps=free.frames/free.elapsed;
- if(fps<46&&free.limit>1){
-  free.limit-=.25;
-  setRangeResolution(free.limit);
+ free.stable=fps>=56?free.stable+1:0;
+ const next=fps<46?Math.max(1,free.limit-.25):free.stable>=3?Math.min(ceiling,free.limit+.25):free.limit;
+ if(next!==free.limit){
+  free.limit=next;free.stable=0;free.warmup=1;
+  setRangeResolution(next);
  }
  free.elapsed=free.frames=0;
 }
+$('#freeGo small').textContent=(duration/1000)+' saniye';
+$('#ftEnd span').textContent='Serbest Mod · '+(duration/1000)+' sn';
 function freeStart(){
- audio();freezeInput();draw=hold=sway=wob=wobV=recoil=0;F=null;FX.hit=null;
- practice.version=0;practice.d=28;practice.ts=.94*sizeAt(28);practice.cool=0;
- free={limit:1.5,elapsed:0,frames:0,warmup:1,flights:[],ms:60000,since:0,sec:60,points:0,hits:0,time:0,best:freeBest()};
+ if(free)freeExit();audio();freezeInput();draw=hold=sway=wob=wobV=recoil=0;F=null;FX.hit=null;
+ practice.version=0;practice.d=cfg.distances?.[5]??28;practice.ts=.94*sizeAt(practice.d);practice.cool=0;
+ free={limit:ceiling,stable:0,elapsed:0,frames:0,warmup:1,flights:[],ms:duration,since:0,sec:duration/1000,points:0,hits:0,time:0,best:freeBest()};
  setRangeResolution(free.limit);document.body.classList.add('free');$('.score small').textContent='puan';
  $('#restart').textContent='Turu yeniden başlat';$('#ftLine').style.transform='scaleX(1)';
  $('#freeHint').textContent='Aşağı çek · Yana kaydır · Bırak';
- $('#intro').classList.remove('on');$('#toast').classList.remove('on');
+ introT=0;$('#intro').classList.remove('on');$('#toast').classList.remove('on');
  startLevel(0,true);state='aim';placeTarget();aimCam();camPos.copy(cpD);camLook.copy(clD);
  camera.position.copy(cpD);camera.lookAt(clD);camera.updateMatrixWorld(true);
  makeRange();moveRange(0);
@@ -1004,7 +1070,7 @@ function freeExit(){
 function freeEnd(){
  freezeInput();state='end';draw=0;free.since=0;FX.hit=null;
  const record=Math.max(free.points,free.best);
- try{localStorage.setItem('kirish-mixed60',String(record))}catch{}
+ try{localStorage.setItem(recordKey,String(record))}catch{}
  $('#ftTitle').textContent=record>free.best?'Yeni rekor!':'Süre doldu';
  $('#ftTotal').textContent=free.points+' puan';
  $('#ftStats').textContent=free.hits+' / '+shot+' isabet  ·  Rekor '+record;
@@ -1076,6 +1142,8 @@ function obHit(p){for(const o of obs){const hh=p.y-o.y;if(hh<-.5||hh>o.h)continu
 // ---------- UI
 const panels=['ftEnd','menu','map','shop','end','sett','pause','info'];
 function show(id){
+ if(id&&free)freePoint.hidden=true;
+ if(!id)lastFrameReset=true;
  if(free&&inGame()){
   if(id){freeClock();free.since=0;if(id==='pause')$('#pauseInfo').textContent='Serbest Mod · '+free.sec+' sn · '+free.points+' puan'}
   else if(shot)free.since=performance.now();
@@ -1327,14 +1395,14 @@ function updSmalls(dt){const l=L();if(!l.kind)return;
    const k=1/(1+y*.35);o.sh.scale.setScalar(k);o.sh.material.opacity=.22*k;}});
  for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.v.y-=G*dt;f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=f.w.x*dt;f.m.rotation.y+=f.w.y*dt;f.m.rotation.z+=f.w.z*dt;if(f.m.position.y<.14){f.m.position.y=.14;f.v.multiplyScalar(.3);f.v.y=Math.abs(f.v.y)*.3;f.w.multiplyScalar(.5);if(f.v.length()<.3)falling.splice(i,1);}}
  for(let i=loose.length-1;i>=0;i--){const q=loose[i];q.v.y-=G*dt;q.a.position.addScaledVector(q.v,dt);q.a.quaternion.setFromUnitVectors(FWD,q.v.clone().normalize());const tp=q.a.position.clone().addScaledVector(q.v.clone().normalize(),TIP);if(tp.y<ground(tp.x,tp.z)||q.a.position.z<-200)loose.splice(i,1);}}
-function startLevel(i,practiceMode=false){if(free&&!practiceMode)freeExit();try{CONF.p=[];}catch(e){}lvl=i;setEnv(envFor(LEVELS[i]));shot=0;lScore=0;shots=[];streak=0;curve=0;aimYaw=0;clearStuck();buildObstacles();buildSmalls();calcPitch();show(null);state='back';resT=0;
+function startLevel(i,practiceMode=false){if(free&&!practiceMode)freeExit();try{CONF.p=[];}catch(e){}lvl=i;setEnv(free?(cfg.theme||'gunduz'):envFor(LEVELS[i]));shot=0;lScore=0;shots=[];streak=0;curve=0;aimYaw=0;clearStuck();buildObstacles();buildSmalls();calcPitch();show(null);state='back';resT=0;
  if(cur){bow.remove(cur);cur=null;}nock();if(free)return;const l=L();intro('Bölüm '+(i+1)+' · '+l.n,l.tip||('3 yıldız için '+l.st[2]+' ortalama'));}
 
 // ---------- input
 let sD=null;// steering touch while the arrow flies
 cv.addEventListener('pointerdown',e=>{audio();
 if(state==='flight'&&F){if(!F.spun&&falsoOn()){sD={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId);}catch(_){}}return;}
- if(state!=='aim'||(free&&(pD||!free.ms)))return;pD={x:e.clientX,y:e.clientY,yaw:aimYaw,id:e.pointerId,h:[{t:performance.now(),x:e.clientX,yaw:aimYaw,d:tDraw}]};drawT0=T;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+ if(state!=='aim'||pD||(free&&!free.ms))return;pD={x:e.clientX,y:e.clientY,yaw:aimYaw,id:e.pointerId,h:[{t:performance.now(),x:e.clientX,yaw:aimYaw,d:tDraw}]};drawT0=T;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
 cv.addEventListener('pointermove',e=>{const W=innerWidth;
  if(sD&&e.pointerId===sD.id){spin(e,false);return;}
  if(!pD||e.pointerId!==pD.id)return;const H=innerHeight;
@@ -1357,6 +1425,10 @@ function spinUI(deg,m){const el=$('#spinUI'),sv=el.querySelector('svg');el.class
  const n=Math.max(1,Math.min(3,Math.round(m*3)));el.querySelectorAll('.bars i').forEach((b,i)=>b.classList.toggle('f',i<n));el.classList.add('on');spinT=1.4;}
 function spinHint(on){const el=$('#spinUI');if(on){if(el.classList.contains('hint')&&el.classList.contains('on'))return;el.classList.add('hint','on');el.querySelector('svg').innerHTML=SPIN_ALL;el.querySelector('span').textContent='Kaydır: falso';}
  else if(el.classList.contains('hint'))el.classList.remove('on');}
+function cancelTouch(e){
+ if(sD&&sD.id===e.pointerId)sD=null;
+ if(pD&&pD.id===e.pointerId){freezeInput();curve=hold=sway=draw=0;freePoint.hidden=true;}
+}
 function up(e){if(sD&&e.pointerId===sD.id){spin(e,true);sD=null;return;}
  if(!pD||e.pointerId!==pD.id)return;const P=pD;pD=null;if(state!=='aim')return;curve=0;
  if(free){
@@ -1369,7 +1441,7 @@ function up(e){if(sD&&e.pointerId===sD.id){spin(e,true);sD=null;return;}
  const fx=e.clientX-s0.x,flick=falsoOn()&&Math.abs(fx)>Math.max(30,innerWidth*.08);
  if(flick){aimYaw=s0.yaw;draw=Math.max(draw,s0.d);}
  if(draw>.16){if(free&&!shot)free.since=now;fire();if(flick)applySpin(fx,0);}else tDraw=0;}
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',cancelTouch);cv.addEventListener('lostpointercapture',cancelTouch);
 $('#play').addEventListener('click',()=>{audio();const n=nextLevel();if(n<0)openMap();else startLevel(n);});
 $('#tMap').addEventListener('click',()=>{audio();openMap();});
 $('#tHow').addEventListener('click',()=>{audio();try{localStorage.removeItem('kiris-tut');}catch(_){}startLevel(0);});
@@ -1669,7 +1741,7 @@ function musTick(dt){if(!MUS.G){MUS.G=AC.createGain();MUS.G.gain.value=0;MUS.G.c
  if(AC.currentTime>MUS.end-.5)musStart(Math.max(AC.currentTime+.05,MUS.end));
  MUS.lv+=dt;if(MUS.lv<.25)return;MUS.lv=0;
  const paused=document.body.classList.contains('ov')&&inGame(),aiming=state==='aim'&&draw>.3&&!paused;
- MUS.G.gain.setTargetAtTime(SND.mus?(aiming?.1:paused?.12:inGame()?.17:.2):0,AC.currentTime,aiming?.25:.6);}
+ MUS.G.gain.setTargetAtTime(SND.mus?scaleSound('music',aiming?.1:paused?.12:inGame()?.17:.2):0,AC.currentTime,aiming?.25:.6);}
 function ambTick(dt){if(!AC||!MG)return;musTick(dt);
  if(false){const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=SAMP.ruzgar;s.loop=true;s.loopStart=.08;s.loopEnd=SAMP.ruzgar.duration-.08;
   f.type='lowpass';f.frequency.value=900;g.gain.value=0;s.connect(f);f.connect(g);g.connect(MG);s.start();AMB.w=s;AMB.g=g;AMB.f=f;}
@@ -1690,9 +1762,14 @@ function birdCall(){const t0=AC.currentTime+.05,pan=AC.createStereoPanner?AC.cre
 function cricket(){const out=AC.createGain();out.gain.value=.018;out.connect(MG);let t=AC.currentTime+.05;const f=4200+Math.random()*500;
  for(let r=0;r<3;r++){for(let i=0;i<4;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.03);o.connect(g);g.connect(out);o.start(t);o.stop(t+.035);t+=.045;}t+=.35;}}
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const elapsed=(now-last)/1000,dt=Math.min(.05,elapsed);last=now;if(free)rangeBudget(elapsed);ambTick(dt);if(!(inGame()&&document.body.classList.contains('ov'))){update(dt);tutTick();}renderer.render(scene,camera);}
+function loop(now){requestAnimationFrame(loop);const elapsed=lastFrameReset?1/60:(now-last)/1000,dt=Math.min(.05,elapsed);last=now;lastFrameReset=false;if(document.hidden)return;
+ ambTick(dt);
+ if(document.body.classList.contains('ov'))return;
+ if(free)rangeBudget(elapsed);
+ update(dt);tutTick();renderer.render(scene,camera);}
 requestAnimationFrame(loop);
-if(/debug/.test(location.search))window.__k={_sm:()=>smalls.map(o=>({a:o.alive,p:o.m.getWorldPosition(V(0,0,0)).toArray().map(v=>+v.toFixed(2))})),_mus:()=>({b:Object.keys(MUS.buf),end:MUS.end,g:MUS.G&&+MUS.G.gain.value.toFixed(3),t:AC&&+AC.currentTime.toFixed(1),st:AC&&AC.state}),_win:a=>{shots=a;state="end";showEnd();},_fire:p=>{draw=p;aimYaw=0;bow.rotation.set(pitchL,0,0);bow.updateMatrixWorld(true);fire();},get pitch(){return pitchL},get state(){return state},get F(){return F},get germe(){return [!!germeH,germeDone]},SAMP,SND,PR,start:startLevel,hemiL,moonL,rimL,VAL};
+// PREVIEW_HOOK
+
 }
 </script>
 </body>
