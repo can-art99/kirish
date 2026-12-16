@@ -126,7 +126,7 @@ T.WebGLRenderer=class Software{
    const H=Math.max((horizon+.036*h)/split,W*.53);
    const X=Math.max(w-W,Math.min(0,w*.5-W*(.51+dx*.52))),Y=horizon-split*H;
    g.drawImage(photo,0,0,photo.width,photo.height*split,X,Y,W,split*H+.4);
-   const field=meadow(photo,u,split);
+   const field=u.winter?.value?null:meadow(photo,u,split);
    if(field)g.drawImage(field,X,horizon,W,h-horizon);
    else g.drawImage(photo,0,photo.height*split,photo.width,photo.height*(1-split),X,horizon,W,h-horizon);
    atmosphere(g,u,X,Y,W,H,w,h,vp)

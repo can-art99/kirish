@@ -1,5 +1,50 @@
 'use strict';
 /* Kiriş — only rendering resources. Coordinates, collision and animation come from the game. */
+// Winter Valley, local calendar. Re-evaluate after sleep and across midnight.
+function winterActive(now=new Date()){
+ return now>=new Date(2026,11,16) && now<new Date(2027,0,16);
+}
+function installWinterMenu(){
+ const menu=document.getElementById('menu');
+ const style=document.createElement('style');
+ style.textContent=`
+ #menu .festive{display:none;pointer-events:none}
+ #menu.winter .festive{display:block}
+ #menu.winter>:not(.festive){position:relative}
+ #menu .frostTop,#menu .frostBase{position:fixed;left:0;width:100%;z-index:0}
+ #menu .frostTop{top:0;height:calc(env(safe-area-inset-top,0px) + 37px);max-height:108px}
+ #menu .frostBase{bottom:0;height:clamp(48px,11vh,124px)}
+ #menu.winter .hero{background:radial-gradient(ellipse at 50% 34%,#354d80,#23355a);box-shadow:inset 0 1px 2px #bedcff45,0 14px 30px #030e2845}
+ #menu.winter .coins{padding:7px 12px;border-radius:25px;background:#233459}
+ #menu.winter .tiles{padding-bottom:16px}
+ #menu.winter .hero svg{overflow:visible}
+ @media(max-height:740px){#menu.winter .frostBase{height:40px}}
+ `;
+ document.head.append(style);
+ const sprig=Array.from({length:16},(_,i)=>{
+  const x=i*9,y=34-i*2.8;
+  return `<g transform="translate(${x} ${y}) rotate(${-18+Math.sin(i)*8})">
+   <path fill="#113639" d="M-24 -20L28 3 6 6 29 16 0 12 11 28 -23 2Z"/>
+   <path fill="#24534a" d="M-9 -11L24 0 3 2 21 12 0 7 8 22 -17 0Z"/>
+   <path stroke="#478067" stroke-width="1.3" d="M-5 0l19 8M-6 -4l22 3M-3 4l6 12"/></g>`;
+ }).join('');
+ const garland=sprig+'<path fill="#e2f2ff" d="M0 19Q14 14 19 23T39 24Q51 24 60 28Q40 39 23 31T0 30ZM90 0Q102 10 127 5Q114 16 95 10Z"/><path d="M0 46Q58 64 142 6M99 30v14" stroke="#d09840" fill="none"/>'+
+ [[14,49],[42,49],[72,42],[119,20]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="url(#kwLight)"/><circle cx="${x}" cy="${y}" r="2.2" fill="#fff3c6"/>`).join('')+
+ '<rect x="96" y="40" width="6" height="4" rx="1" fill="#ffce74"/><circle cx="99" cy="50" r="7" fill="url(#kwRed)"/>';
+ const tree='<path fill="#385781" d="M0 0l14 20-6-1 13 18-8-2 13 19h-52l13-19-8 2 13-18-6 1Z"/><path fill="#d4e7ff" d="M0 0l12 17-12-4-12 4ZM-10 22l10 4 10-4 9 13-19-5-19 5ZM-15 39l15 4 15-4 9 12-24-4-24 4Z"/>';
+ const grove=[[-1,48,.8],[48,31,1],[86,55,.56],[127,62,.42]].map(([x,y,v])=>`<g transform="translate(${x} ${y}) scale(${v})">${tree}</g>`).join('');
+ menu.insertAdjacentHTML('afterbegin',`<svg class="festive frostTop" aria-hidden="true" viewBox="0 0 400 78" preserveAspectRatio="none"><defs>
+ <radialGradient id="kwLight"><stop stop-color="#ffd65a"/><stop offset="1" stop-color="#ffba34" stop-opacity="0"/></radialGradient>
+ <radialGradient id="kwRed" cx=".3" cy=".25" r=".75"><stop stop-color="#ff9985"/><stop offset=".45" stop-color="#e43336"/><stop offset="1" stop-color="#961827"/></radialGradient></defs>
+ ${garland}<g transform="translate(400 0) scale(-1 1)">${garland}</g></svg>
+ <svg aria-hidden="true" class="festive frostBase" viewBox="0 0 400 100" preserveAspectRatio="none">${grove}<g transform="translate(400 0) scale(-1 1)">${grove}</g>
+ <path fill="#9bb7d9" d="M0 78Q74 64 163 90T400 74V100H0Z"/><path fill="#d6e7ff" d="M0 81Q105 105 232 84T400 87V100H0Z"/></svg>`);
+ menu.querySelector('.hero svg').insertAdjacentHTML('beforeend',`<g class="festive" fill="#f0f9ff" stroke="#cde6ff" stroke-width="1.4">
+ <path d="M137 8C136 -1 142 -4 146 -3Q152 -9 158 -3Q166 -2 164 9Q161 13 156 8Q150 4 142 10Q137 13 137 8"/>
+ <path d="M15 226q0-10 7-8q6-4 10 4q3 9-5 5q-3-4-7 0q-5 3-5-1M268 224q1-8 8-6q8-2 9 9q-1 5-6 0q-4-4-7 0q-4 2-4-3"/>
+ ${Array.from({length:22},(_,i)=>`<circle cx="${i%2?260+i*1.65:6+i*1.5}" cy="${(i*53)%204}" r="${.55+i%3*.28}" opacity=".7"/>`).join('')}</g>`);
+}
+
 window.kirisVisuals=function({scene,renderer,camera,sky,hemiL,moonL,rimL,tgt,proc,sled,obG,VAL,readEnv}){
 const T=THREE, loader=new T.TextureLoader(), PI=Math.PI;
 let seed=5112;
@@ -10,15 +55,41 @@ function tile(file,anis=4){
 const wood=tile('ceviz',8),fiber=tile('lif'),moss=tile('mera.webp',8),soil=tile('patika.webp',8),noise=tile('golge');
 const day=loader.load('vadi.webp'),dusk=loader.load('gece.webp');
 const uni={night:{value:0},landscape:{value:day},aspect:{value:1},grass:{value:moss},pathTex:{value:soil},cloud:{value:noise},mark:{value:new T.Vector3()},clock:{value:0}};
+uni.winter={value:0};
+installWinterMenu();
+const winterMenu=document.getElementById('menu');
+let seasonTimer, activeSeason=null, seasonalDay,seasonalNight;
+function syncWinter(){
+ const now=new Date(),active=winterActive(now);
+ if(active!==activeSeason){
+  activeSeason=active;
+  winterMenu.classList.toggle('winter',active);
+  uni.winter.value=active?1:0;
+  if(active){
+   seasonalDay=loader.load('art/winter-day.webp');
+   seasonalNight=loader.load('art/winter-night.webp');
+  }else{
+   seasonalDay?.dispose();seasonalNight?.dispose();
+   seasonalDay=seasonalNight=null;
+  }
+ }
+ clearTimeout(seasonTimer);
+ const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+ seasonTimer=setTimeout(syncWinter,Math.min(3600000,midnight-now+50));
+}
+syncWinter();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWinter()});
+window.addEventListener('pageshow',syncWinter);
+
 uni.weatherTime=uni.clock;
 const backdrop=`
 uniform sampler2D landscape;
-uniform float night,aspect;
+uniform float night,aspect,winter;
 vec2 panorama(vec3 d){
  float k=smoothstep(.45,1.8,aspect);
  float u=.506+atan(d.x,-d.z)*mix(.892,.398,k);
  float h=asin(clamp(d.y,-1.,1.));
- float v=mix(.43,.368,night)+h*mix(.88,1.15,k);
+ float v=mix(mix(.43,.368,night),mix(.407,.343,night),winter)+h*mix(.88,1.15,k);
  // Ease toward the edge instead of reflecting the forest as the original camera turns.
  float margin=max(0.,abs(u-.5)-.37);
  u=.5+sign(u-.5)*(min(abs(u-.5),.37)+.129*(1.-exp(-margin/.129)));
@@ -143,6 +214,12 @@ const terrain=new T.Mesh(new T.PlaneGeometry(440,440).rotateX(-PI/2),new T.Shade
  float honey=smoothstep(.29,.78,fleck+.21*(grit-.5));
  vec3 green=mix(a,b,.28)*mix(vec3(.82,.89,.95),vec3(1.23,1.04,.91),honey);
  vec3 ground=mix(green,road*(.965+.08*grit),wear);
+ if(winter>.5){
+  float ripple=.04*sin(p.x*1.56+p.y*.6+fleck*5.)+.03*(a.g+b.g-1.);
+  vec3 frost=mix(vec3(.68,.78,.92),vec3(.99,.976,.95),honey*.7+.16)+ripple;
+  vec3 trail=mix(road,vec3(.99,.84,.66),.37);
+  ground=mix(frost,trail,.85*wear);
+ }
  vec2 local=(p-mark.xy)/max(.14,mark.z);
  vec2 foot=(vec2(abs(local.x),local.y)-vec2(1.18,-.48))*vec2(2.35,2.2);
  float contact=.35*exp(-dot(foot,foot))+.19*exp(-dot(local*vec2(.68,1.),local*vec2(.68,1.)));
@@ -227,7 +304,7 @@ for(let i=0;i<3900;i++){
 }
 const blades=new T.BufferGeometry();
 for(const [name,items,n] of [['position',pts,3],['shadeColor',cols,3],['tip',tips,1]])blades.setAttribute(name,new T.Float32BufferAttribute(items,n));
-scene.add(new T.Mesh(blades,new T.ShaderMaterial({
+const tufts=new T.Mesh(blades,new T.ShaderMaterial({
  uniforms:uni,side:T.DoubleSide,transparent:true,depthWrite:false,vertexShader:`
  uniform float clock;attribute vec3 shadeColor;attribute float tip;varying vec3 tint,wp;
  void main(){wp=position;wp.x+=sin(position.x*1.4+position.z*.8+clock*1.66)*.062*tip;tint=shadeColor;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
@@ -236,7 +313,7 @@ scene.add(new T.Mesh(blades,new T.ShaderMaterial({
  void main(){
  float a=1.-smoothstep(11.,39.,distance(cameraPosition,wp));
  gl_FragColor=vec4(tint*pineShade(wp.xz)*shade(wp.xz)*mix(vec3(1.06,1.,1.),vec3(.34,.47,.93),night),a*.88);}`
-})));
+}));scene.add(tufts);
 // UVs are assigned before deformation so the grain follows each original vertex.
 function surface(geo,axis,scale,offset=0){
  const p=geo.attributes.position,uv=[];
@@ -483,7 +560,8 @@ function environment(V){
   o.material=oak(0xffffff);o.material.vertexColors=!!col;
   o.material.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 deck;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n deck=position;');
-   s.fragmentShader='varying vec3 deck;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.uniforms.snowCover=uni.winter;s.uniforms.snowDusk=uni.night;
+   s.fragmentShader='uniform float snowCover,snowDusk;varying vec3 deck;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    if(deck.y>.405&&deck.y<.426){
     float seam=fract((deck.z+2.4)/.48);
@@ -491,6 +569,8 @@ function environment(V){
     float edge=smoothstep(0.,.035,min(seam,1.-seam));
     diffuseColor.rgb*=(.37+.63*edge)*(1.-.46*exp(-6.*occl));
     diffuseColor.rgb+=.054*(1.-smoothstep(0.,.024,abs(seam-.042)));
+    float drift=smoothstep(1.46,1.57,abs(deck.x)+.035*sin(deck.z*12.)+.019*cos(deck.z*24.));
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.92,.96,1.),vec3(.53,.69,.92),snowDusk),drift*snowCover);
    }else if(deck.y>.426){
     float cap=smoothstep(1.035,1.044,deck.y)*(1.-smoothstep(1.104,1.11,deck.y));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.225,.088),cap);
@@ -612,11 +692,14 @@ function swayMaterial(mat){
  mat.onBeforeCompile=function(shader){
   shader.uniforms.needleTime=uni.clock;
   shader.uniforms.evening=uni.night;
-  shader.fragmentShader='uniform float evening;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.uniforms.frost=uni.winter;
+  shader.fragmentShader='uniform float frost,evening;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
     // Warm sunlight through the tips and cooler skylight in the shaded branches.
     float needleEdge=1.-smoothstep(.39,.97,diffuseColor.a);
     diffuseColor.rgb*=1.+.45*needleEdge;
+    float icy=smoothstep(.43,.93,vUv.y+.12*needleEdge);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.83,.91,.99),vec3(.31,.48,.76),evening),icy*frost*.88);
     float thin=needleEdge*(.28+.72*vUv.y);
     diffuseColor.rgb+=mix(vec3(.104,.087,.036),vec3(.056,.079,.115),evening)*thin;
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.57,.615,.553),vec3(.22,.33,.46),evening),.18*smoothstep(.018,.047,gl_FragCoord.w>0.?1./gl_FragCoord.w*.001:0.));
@@ -792,25 +875,33 @@ uni.pixelScale={value:1};
 const motes=new T.Points(moteGeometry,new T.ShaderMaterial({
  uniforms:uni,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
  vertexShader:`
- uniform float clock,night,pixelScale;
+ uniform float clock,night,pixelScale,winter;
  attribute float seed;varying float fade;
  void main(){
   float w=.48+fract(seed)*.83;
   float a=clock*w+seed;
   vec3 p=position+vec3(sin(a)*.47+.19*sin(.63*a),.25*sin(a*1.6)+.12*sin(.41*a),.44*cos(.74*a));
+  if(winter>.5){
+   p.z=1.-mod(seed*7.31,22.);
+   p.x=position.x*.78+.48*sin(a*.58);
+   p.y=mod(seed*2.81-clock*(.66+.52*fract(seed)),13.);
+  }
   vec4 v=viewMatrix*vec4(p,1.);
   float dist=-v.z;
   float wave=pow(max(0.,.51+.49*sin(a*2.76)),2.);
   fade=smoothstep(2.,4.,dist)*(1.-smoothstep(8.,30.,dist))*(.28+.72*wave)*mix(.5,1.,night);
+  if(winter>.5)fade=.86*smoothstep(1.,3.,dist)*(1.-smoothstep(15.,24.,dist));
   gl_Position=projectionMatrix*v;
   gl_PointSize=clamp(pixelScale*(56.+night*112.)/max(1.,dist),2.,28.);
+  if(winter>.5)gl_PointSize=clamp(pixelScale*(2.+26./max(2.,dist)),2.,10.);
  }`,
  fragmentShader:`
- uniform float night;varying float fade;
+ uniform float night,winter;varying float fade;
  void main(){
   float r=distance(gl_PointCoord,vec2(.5));
   float glow=.39*exp(-r*8.)+1.-smoothstep(.026,.127,r);
   gl_FragColor=vec4(mix(vec3(1.,.87,.59),vec3(.94,1.,.47),night),fade*glow);
+  if(winter>.5)gl_FragColor=vec4(.94,.98,1.,fade*(1.-smoothstep(.13,.49,r)));
  }`
 }));
 scene.add(motes);
@@ -832,7 +923,9 @@ renderer.render=function(S,C){
   moonL.color.setHex(night?0xffdab1:0xffe3b7);moonL.position.set(26,28,15);moonL.intensity=night?.54:.74;
   rimL.color.setHex(night?0x75bcff:0xffcc82);rimL.intensity=night?.34:.42;
  }
- uni.night.value=night?1:0;uni.landscape.value=night?dusk:day;
+ uni.night.value=night?1:0;const seasonal=night?seasonalNight:seasonalDay;
+ uni.landscape.value=seasonal?.image?.width?seasonal:(night?dusk:day);
+ tufts.visible=!activeSeason;
  uni.aspect.value=C.aspect;uni.clock.value=performance.now()*.001;
  const t=uni.clock.value;
  uni.pixelScale.value=Math.min(2.2,renderer.domElement.height/880);
