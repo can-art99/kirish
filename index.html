@@ -1456,6 +1456,14 @@ function openPause(){if(!inGame())return;audio();freezeInput();const l=L();$('#p
 function leaveLevel(){if(free)freeExit();if(F&&F.a&&state==='flight'&&F.a.parent)F.a.parent.remove(F.a);F=null;freezeInput();clearStuck();draw=0;if(!cur)nock();aimCam();camPos.copy(cpD);camLook.copy(clD);}
 $('#pauseBtn').addEventListener('click',openPause);
 $('#resume').addEventListener('click',()=>{show(null);last=performance.now();});
+// Android back button / back gesture: pause in game, step back from panels, minimise from the home screen
+(function(){const C=window.Capacitor,A=C&&C.Plugins&&C.Plugins.App;if(!A||!C.isNativePlatform||!C.isNativePlatform()||C.getPlatform()!=='android')return;
+ A.addListener('backButton',()=>{const vis=panels.filter(p=>!$('#'+p).classList.contains('hide')),id=vis[vis.length-1];
+  if(!id){if(inGame())openPause();return;}
+  if(id==='pause'){$('#resume').click();return;}
+  if(id==='menu'){A.minimizeApp&&A.minimizeApp();return;}
+  const b=$('#'+id+' .back')||$('#'+id+' [data-go="menu"]')||$('#'+id+' [data-go="map"]');if(b){b.click();return;}
+  show('menu');});})();
 $('#restart').addEventListener('click',()=>{const wasFree=!!free;leaveLevel();if(wasFree)freeStart();else startLevel(lvl);});
 document.querySelectorAll('[data-info]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.info;$('#infoT').textContent=k==='gizlilik'?'Gizlilik':'Destek';document.querySelectorAll('.infob').forEach(x=>x.classList.toggle('on',x.id==='info-'+k));show('info');}));
 $('#infoBack').addEventListener('click',()=>show('sett'));

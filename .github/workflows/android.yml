@@ -1,4 +1,4 @@
-name: Android APK (test)
+name: Android (APK + Play AAB)
 
 on:
   workflow_dispatch:
@@ -44,17 +44,55 @@ jobs:
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
 
-      - name: APK derle
-        working-directory: mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+      - name: İmza anahtarını hazırla
+        id: sign
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "signed=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "İmza anahtarı yok: yalnızca test APK'sı üretilecek"
+            echo "signed=0" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Test sürümü olarak yayınla
+      - name: İmzalı AAB (Play Store) ve APK derle
+        if: steps.sign.outputs.signed == '1'
+        working-directory: mobile/android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          ./gradlew bundleRelease assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias=kirish \
+            -Pandroid.injected.signing.key.password="$KS_PASS"
+          cp app/build/outputs/bundle/release/app-release.aab ../../Kirish.aab
+          cp app/build/outputs/apk/release/app-release.apk ../../Kirish.apk
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Test APK derle (imzasız)
+        if: steps.sign.outputs.signed != '1'
+        working-directory: mobile/android
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Kirish.apk
+
+      - name: Play Store dosyası (AAB)
+        if: steps.sign.outputs.signed == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kirish-play-aab-${{ github.run_number }}
+          path: Kirish.aab
+          retention-days: 30
+
+      - name: Test APK'sını yayınla
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk Kirish.apk
-          ls -lh Kirish.apk
+          ls -lh Kirish.apk Kirish.aab 2>/dev/null || true
           gh release delete android-test -y --cleanup-tag || true
           gh release create android-test Kirish.apk --prerelease \
             --title "Kirish Android test (#${{ github.run_number }})" \
-            --notes "Telefona kurulabilen test sürümü. Commit: ${{ github.sha }}"
+            --notes "Android telefona kurulabilen test sürümü. Commit: ${{ github.sha }}"
