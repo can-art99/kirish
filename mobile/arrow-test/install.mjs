@@ -4,13 +4,17 @@ const root='android/app/', src=root+'src/main/', path=src+'java/com/canart/kiris
 const read=p=>fs.readFileSync(p,'utf8'), write=fs.writeFileSync;
 const page=patch(read('www/index.html'));
 const manifest=read(src+'AndroidManifest.xml'), main=read(path+'MainActivity.java');
-if(!/extends BridgeActivity\s*\{\s*\}/.test(main)||!manifest.includes('</application>'))throw Error('Review native template first');
-write(path+'MainActivity.java',main.replace(/extends BridgeActivity\s*\{\s*\}/,`extends BridgeActivity {
+if(!main.includes('BridgeActivity')||!manifest.includes('</application>'))throw Error('Unknown Capacitor template: '+main);
+const updated=main.includes('super.onCreate(')
+ ? main.replace('super.onCreate(', 'registerPlugin(RewardArrow.class); super.onCreate(')
+ : main.replace(/extends\s+BridgeActivity\s*\{/, `extends BridgeActivity {
  @Override public void onCreate(android.os.Bundle state) {
    registerPlugin(RewardArrow.class);
    super.onCreate(state);
  }
-}`));
+`);
+if(updated===main)throw Error('No registration point: '+main);
+write(path+'MainActivity.java',updated);
 fs.copyFileSync('arrow-test/RewardArrow.java',path+'RewardArrow.java');
 write(src+'AndroidManifest.xml',manifest.replace('</application>',`<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>
 <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
