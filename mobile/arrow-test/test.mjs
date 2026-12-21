@@ -46,3 +46,25 @@ sandbox.PR=JSON.parse(stored);await watch();assert.equal(sandbox.PR.coins,140);
 day++;await watch();assert.equal(sandbox.PR.coins,165);
 sandbox.english=true;execute('goldRender()');assert.match(elements['#goldWatch'].textContent,/25 gold/);
 console.log('OK: three packs, 25 gold, duplicate tap, cancel, failure, daily limit, reload, next day, EN');
+
+sandbox.window.confirm=()=>true;
+let orders=0,consumes=0;
+const item={id:'kirish_gold_250',quantity:1,receipt:'A'.repeat(43)+'='};
+let result={status:'pending',items:[]};
+ad.goldOrder=async req=>{
+ if(req.action==='consume'){consumes++;return {status:consumes===1?'retry':'consumed'}}
+ orders++;return result;
+};
+const buy=()=>execute("goldPrices={kirish_gold_250:'₺29,99'};goldOrder(goldProducts[0])");
+await Promise.all([buy(),buy()]);
+assert.equal(orders,1);assert.equal(sandbox.PR.coins,165);
+result={status:'cancel',items:[item]};await buy();assert.equal(sandbox.PR.coins,165);
+result={status:'paid',items:[item]};
+const write=sandbox.localStorage.setItem;sandbox.localStorage.setItem=()=>{throw Error('full')};
+await buy();assert.equal(sandbox.PR.coins,165);assert.equal(consumes,0);
+sandbox.localStorage.setItem=write;await buy();assert.equal(sandbox.PR.coins,415);
+sandbox.PR=JSON.parse(stored);await execute('goldOrder()');assert.equal(sandbox.PR.coins,415);assert.equal(consumes,2);
+result.items=[{...item,id:'wrong'}];await buy();assert.equal(consumes,2);
+result.items=[{...item,id:'kirish_gold_750',receipt:'B'.repeat(43)+'='},{...item,id:'kirish_gold_2000',receipt:'C'.repeat(43)+'='}];
+await execute('goldOrder()');assert.equal(sandbox.PR.coins,3165);
+console.log('OK: purchase pending/cancel, duplicate, disk failure, recovery, invalid SKU, all three packs');

@@ -15,11 +15,14 @@ function goldRender(){
  $('#goldLeft').textContent=text('Bugün kalan ','Left today ')+left+'/5';
  $('#goldNotice').textContent=goldMessage;
  $('#goldTitle').textContent=text('Altın paketleri','Gold packs');
- $('#goldInfo').textContent=text('Önizleme · Satış henüz açık değil','Preview · Purchases unavailable');
+ $('#goldInfo').textContent=Object.keys(goldPrices).length?text('Gerçek parayla tek seferlik satın alma','One-time purchase with real money'):text('Paketler şu anda satışa kapalı','Packs currently unavailable');
  $('#goldCards').replaceChildren(...goldProducts.map(p=>{
-  const card=document.createElement('div'),value=document.createElement('strong'),price=document.createElement('span');
+  const card=document.createElement('button'),value=document.createElement('strong'),price=document.createElement('span');
   value.className='coins';value.textContent=p.amount.toLocaleString(english?'en-US':'tr-TR');
-  price.textContent=goldPrices[p.id]||new Intl.NumberFormat(english?'en-US':'tr-TR',{style:'currency',currency:'TRY'}).format(p.tryKurus/100);
+  card.type='button';
+  card.disabled=goldBusy||!goldPrices[p.id]||!plugin?.goldOrder;
+  price.textContent=goldPrices[p.id]||'—';
+  card.onclick=()=>goldOrder(p);
   card.append(value,price);return card;
  }));
  b.onclick=goldWatch;
@@ -50,4 +53,63 @@ async function goldWatch(){
    for(const id of ['#coins0','#coins1','#coins2'])$(id).textContent=PR.coins;
    renderShop();coinBump();buySfx();
  }else goldRender();
+}
+
+// Keep receipt and balance in one write. Never consume before durable delivery.
+function applyGold(item){
+ const product=goldProducts.find(p=>p.id===item.id);
+ if(!product||!Number.isSafeInteger(item.quantity)||item.quantity<1||
+    !/^[a-zA-Z0-9+/]{43}=$/.test(item.receipt))throw Error('invalid item');
+ const history=PR.goldReceipts||[];
+ if(history.includes(item.receipt))return 0;
+ const delta=product.amount*item.quantity;
+ if(!Number.isSafeInteger(PR.coins+delta))throw Error('invalid amount');
+ const next={...PR,coins:PR.coins+delta,goldReceipts:[...history,item.receipt]};
+ localStorage.setItem('kiris-prog',JSON.stringify(next));
+ Object.assign(PR,next);
+ return delta;
+}
+async function goldOrder(pack=null){
+ const api=window.Capacitor?.Plugins?.RewardArrow;
+ if(goldBusy||!api?.goldOrder)return;
+ const text=(tr,en)=>english?en:tr;
+ const price=pack&&goldPrices[pack.id];
+ if(pack&&(!price||!window.confirm(text(
+   pack.amount+' altın için '+price+' ödeyerek Google Play ile satın almak istiyor musun?',
+   'Buy '+pack.amount+' gold for '+price+' through Google Play?'))))return;
+ goldBusy=true;
+ const back=$('#shop .back');
+ if(pack){back.disabled=true;goldMessage=text('Google Play açılıyor…','Opening Google Play…');goldRender();}
+ let added=0,warning='';
+ try{
+  const result=await api.goldOrder(pack?{action:'buy',id:pack.id,price}:{action:'restore'});
+  if(result.status==='cancel')warning=text('İşlem iptal edildi.','Purchase cancelled.');
+  else if(result.status==='pending')warning=text('Ödeme bekleniyor.','Payment pending.');
+  else if(result.status==='invalid')warning=text('Makbuz doğrulanamadı.','Receipt verification failed.');
+  else if(pack&&result.status!=='paid'){
+   warning=text('Satın alma tamamlanmadı. Marketi tekrar aç.','Purchase incomplete. Reopen the shop.');
+   goldPrices={};
+  }
+  if(['paid','pending','invalid'].includes(result.status)){
+   for(const item of result.items||[]){
+    added+=applyGold(item);
+    const ack=await api.goldOrder({action:'consume',receipt:item.receipt});
+    if(ack.status!=='consumed')throw Error('retry');
+   }
+  }
+ }catch{
+  warning=text('İşlem tekrar kontrol edilecek.','Purchase will be checked again.');
+ }finally{
+  goldBusy=false;
+  if(pack)back.disabled=false;
+  if(added||pack||warning)goldMessage=(added?'+'+added+text(' altın eklendi. ',' gold added. '):'')+warning;
+  if(added){
+   for(const id of ['#coins0','#coins1','#coins2'])$(id).textContent=PR.coins;
+   if(!$('#shop').classList.contains('hide')){renderShop();coinBump();buySfx();}
+  }else if(!$('#shop').classList.contains('hide'))goldRender();
+ }
+}
+if(window.addEventListener){
+ window.addEventListener('load',()=>goldOrder());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)goldOrder()});
 }

@@ -31,7 +31,7 @@ jobs:
           npx cap sync android
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           cd android
-          sed -i 's/versionCode 1$/versionCode 101/' app/build.gradle
+          sed -i 's/versionCode 1$/versionCode 102/' app/build.gradle
           ./gradlew bundleRelease --no-daemon --max-workers=2
           cp app/build/outputs/bundle/release/app-release.aab ../../Kirish.aab
           cd ../..
@@ -44,35 +44,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Kirish-unsigned
-          path: Kirish.aab
-          retention-days: 7
-          if-no-files-found: error
-  sign:
-    needs: bundle
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Kirish-unsigned
-      - name: Sign only with existing Android upload key
-        env:
-          KEY_DATA: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-        run: |
-          set -eu
-          if [ -z "$KEY_DATA" ] || [ -z "$KEY_PASS" ]; then
-            echo 'Android upload signing credentials unavailable'
-            exit 1
-          fi
-          umask 077
-          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
-          printf '%s' "$KEY_DATA" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          unset KEY_DATA
-          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KEY_PASS -keypass:env KEY_PASS Kirish.aab kirish
-          jarsigner -verify Kirish.aab | grep -F 'jar verified'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Kirish-Play-signed
           path: Kirish.aab
           retention-days: 7
           if-no-files-found: error
