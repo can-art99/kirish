@@ -1,0 +1,5 @@
+[
+ {"id":"kirish_gold_250","amount":250,"tryKurus":2999,"tr-TR":{"title":"250 Altın","description":"Ekipman ve geliştirmelerde kullanmak için 250 oyun içi altın."},"en-US":{"title":"250 Gold","description":"250 in-game gold for gear and upgrades."}},
+ {"id":"kirish_gold_750","amount":750,"tryKurus":6999,"tr-TR":{"title":"750 Altın","description":"Ekipman ve geliştirmelerde kullanmak için 750 oyun içi altın."},"en-US":{"title":"750 Gold","description":"750 in-game gold for gear and upgrades."}},
+ {"id":"kirish_gold_2000","amount":2000,"tryKurus":14999,"tr-TR":{"title":"2.000 Altın","description":"Ekipman ve geliştirmelerde kullanmak için 2.000 oyun içi altın."},"en-US":{"title":"2,000 Gold","description":"2,000 in-game gold for gear and upgrades."}}
+]
