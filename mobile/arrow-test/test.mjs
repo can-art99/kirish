@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {patch} from './patch.mjs';
+const html=patch(fs.readFileSync(process.argv[2]||'../index.html','utf8'));
+for(const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi))if(!/json|module|src=/.test(m[1]))new vm.Script(m[2]);
+const button={style:{}}, native={}, ctx={button,window:{Capacitor:{Plugins:{RewardArrow:native}}},clearTimeout};
+vm.createContext(ctx);
+const run=s=>vm.runInContext(s,ctx);
+run(`const $=id=>id==='#extraArrow'?button:{querySelectorAll:()=>[]};let state='end',english=false,free=false,endTm=[],endFin=null,resT=1,kind='',count=0;const L=()=>({kind}),hud=()=>{},nock=()=>count++,show=()=>{};`+html.slice(html.indexOf('let arrowExtra='),html.indexOf('function showEnd(){')));
+for(const expr of ['offerArrow(3)','free=true;offerArrow(0);free=false',"kind='apple';offerArrow(0);kind=''","kind='bounce';offerArrow(1);kind=''"]){run(expr);assert.equal(button.style.display,'none')}
+run('offerArrow(1)');
+native.play=async()=>{throw Error()};await button.onclick();assert.equal(run('count'),0);assert.equal(button.disabled,false);
+native.play=async()=>({earned:false});await button.onclick();assert.equal(run('count'),0);
+let done;native.play=()=>new Promise(r=>done=r);const stale=button.onclick();run('arrowSession++');done({earned:true});await stale;assert.equal(run('count'),0);
+run('offerArrow(2)');native.play=async()=>({earned:true});await Promise.all([button.onclick(),button.onclick()]);assert.equal(run('count'),1);assert.equal(run('arrowExtra'),1);
+const calc=html.slice(html.indexOf('const basePay='),html.indexOf('PR.coins+=earn;save();')+22);
+run('let PR={coins:0};function save(){}function pay(lScore,st,prev){'+calc+'}');
+run('pay(6,1,0);pay(6,1,1)');assert.equal(run('PR.coins'),75);run('pay(8,2,1)');assert.equal(run('PR.coins'),110);
+console.log('OK: syntax, eligibility, failure, skip, stale, double tap, incremental payout');
