@@ -8,5 +8,10 @@ export function patch(html){
  rep('const earn=Math.round(lScore*10)+','const basePay=Math.round(lScore*10),earn=Math.max(0,basePay-arrowPaid)+');
  rep('PR.coins+=earn;save();','arrowPaid=Math.max(arrowPaid,basePay);PR.coins+=earn;save();');
  rep('celebrate(st,prev,earn);}', 'celebrate(st,prev,earn);offerArrow(st);}');
+ const asset=name=>fs.readFileSync(new URL(name,import.meta.url),'utf8');
+ rep('<div class="seg" id="seg">',asset('shop.html')+'<div class="seg" id="seg">');
+ rep('PR.coins=o.coins||0;', 'PR.coins=o.coins||0;PR.goldAds=o.goldAds;');
+ rep('function renderShop(){',asset('shop.js').replace('__PRODUCTS__',asset('products.json'))+'\nfunction renderShop(){goldRender();');
+ rep('function openShop(){','function openShop(){goldMessage="";');
  return html;
 }
