@@ -1,0 +1,78 @@
+name: Kirish Play billing bundle
+on:
+  push:
+    branches: [test/kirish-play-billing-20261221]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test arrow and build release bundle
+        working-directory: mobile
+        run: |
+          node arrow-test/test.mjs
+          npm ci
+          node prepare-www.mjs
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#1c2846' --splashBackgroundColor '#1c2846'
+          node arrow-test/install.mjs
+          npx cap sync android
+          sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          cd android
+          sed -i 's/versionCode 1$/versionCode 101/' app/build.gradle
+          ./gradlew bundleRelease --no-daemon --max-workers=2
+          cp app/build/outputs/bundle/release/app-release.aab ../../Kirish.aab
+          cd ../..
+          unzip -tq Kirish.aab
+          unzip -p Kirish.aab base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/manifest.pb"
+          grep -aFq 'com.canart.kirish' "$RUNNER_TEMP/manifest.pb"
+          ! grep -aFq 'com.canart.kirish.arrowtest' "$RUNNER_TEMP/manifest.pb" || exit 1
+          grep -aFq 'com.android.vending.BILLING' "$RUNNER_TEMP/manifest.pb"
+          echo 'Verified com.canart.kirish and BILLING'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kirish-unsigned
+          path: Kirish.aab
+          retention-days: 7
+          if-no-files-found: error
+  sign:
+    needs: bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kirish-unsigned
+      - name: Sign only with existing Android upload key
+        env:
+          KEY_DATA: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          set -eu
+          if [ -z "$KEY_DATA" ] || [ -z "$KEY_PASS" ]; then
+            echo 'Android upload signing credentials unavailable'
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/upload.jks"' EXIT
+          printf '%s' "$KEY_DATA" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          unset KEY_DATA
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KEY_PASS -keypass:env KEY_PASS Kirish.aab kirish
+          jarsigner -verify Kirish.aab | grep -F 'jar verified'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kirish-Play-signed
+          path: Kirish.aab
+          retention-days: 7
+          if-no-files-found: error
