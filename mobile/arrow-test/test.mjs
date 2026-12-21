@@ -18,3 +18,31 @@ const calc=html.slice(html.indexOf('const basePay='),html.indexOf('PR.coins+=ear
 run('let PR={coins:0};function save(){}function pay(lScore,st,prev){'+calc+'}');
 run('pay(6,1,0);pay(6,1,1)');assert.equal(run('PR.coins'),75);run('pay(8,2,1)');assert.equal(run('PR.coins'),110);
 console.log('OK: syntax, eligibility, failure, skip, stale, double tap, incremental payout');
+const shop=html.slice(html.indexOf('const goldProducts='),html.indexOf('function renderShop(){'));
+const elements={};
+function el(){return {classList:{contains:()=>false},append(){},replaceChildren(...cards){this.cards=cards}}}
+let stored='',day=1;
+const ad={play:async()=>({earned:true})};
+const sandbox=vm.createContext({
+ document:{createElement:el},window:{Capacitor:{Plugins:{RewardArrow:ad}}},
+ $:k=>elements[k]??=el(), PR:{coins:15},english:false,
+ Date:class{getFullYear(){return 2026}getMonth(){return 11}getDate(){return day}},
+ localStorage:{setItem:(key,value)=>{stored=value}},renderShop:()=>execute('goldRender()'),coinBump(){},buySfx(){}
+});
+const execute=src=>vm.runInContext(src,sandbox);
+execute(shop+';goldRender()');
+assert.equal(elements['#goldCards'].cards.length,3);
+assert.deepEqual([...execute('goldProducts.map(p=>p.tryKurus)')],[2999,6999,14999]);
+const watch=()=>execute('goldWatch()');
+await Promise.all([watch(),watch()]);
+assert.equal(sandbox.PR.coins,40);
+ad.play=async()=>({earned:false});await watch();
+ad.play=async()=>{throw Error()};await watch();
+assert.equal(sandbox.PR.coins,40);
+ad.play=async()=>({earned:true});
+for(let i=0;i<6;i++)await watch();
+assert.equal(sandbox.PR.coins,140);assert.equal(elements['#goldWatch'].disabled,true);
+sandbox.PR=JSON.parse(stored);await watch();assert.equal(sandbox.PR.coins,140);
+day++;await watch();assert.equal(sandbox.PR.coins,165);
+sandbox.english=true;execute('goldRender()');assert.match(elements['#goldWatch'].textContent,/25 gold/);
+console.log('OK: three packs, 25 gold, duplicate tap, cancel, failure, daily limit, reload, next day, EN');
