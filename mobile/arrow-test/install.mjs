@@ -15,9 +15,10 @@ const updated=main.includes('super.onCreate(')
 `);
 if(updated===main)throw Error('No registration point: '+main);
 write(path+'MainActivity.java',updated);
-fs.copyFileSync('arrow-test/RewardArrow.java',path+'RewardArrow.java');
+const plugin=read('arrow-test/RewardArrow.java').replace('import android.app.Activity;', 'import android.app.Activity;\nimport com.android.billingclient.api.*;');
+write(path+'RewardArrow.java',plugin.trimEnd().slice(0,-1)+read('arrow-test/catalog.java.inc')+'}\n');
 write(src+'AndroidManifest.xml',manifest.replace('</application>',`<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>
 <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
 </application>`).replace(/<manifest\s(?![^>]*xmlns:tools=)/, '<manifest xmlns:tools="http://schemas.android.com/tools" ').replace('<application', '<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>\n<application'));
-fs.appendFileSync(root+'build.gradle',"\ndependencies { implementation 'com.google.android.gms:play-services-ads:25.6.0' }\nandroid { buildTypes { debug { applicationIdSuffix '.arrowtest' } } }\n");
+fs.appendFileSync(root+'build.gradle',"\ndependencies { implementation 'com.android.billingclient:billing:9.2.1'; implementation 'com.google.android.gms:play-services-ads:25.6.0' }\nandroid { buildTypes { debug { applicationIdSuffix '.arrowtest' } } }\n");
 write('www/index.html',page);
