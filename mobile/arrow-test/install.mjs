@@ -25,3 +25,23 @@ write(src+'AndroidManifest.xml',manifest.replace('</application>',`<meta-data an
 </application>`).replace(/<manifest\s(?![^>]*xmlns:tools=)/, '<manifest xmlns:tools="http://schemas.android.com/tools" ').replace('<application', '<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>\n<application'));
 fs.appendFileSync(root+'build.gradle',"\ndependencies { implementation 'com.android.billingclient:billing:9.2.1'; implementation 'com.google.android.gms:play-services-ads:25.6.0' }\nandroid { buildTypes { debug { applicationIdSuffix '.arrowtest' } } }\n");
 write('www/index.html',page);
+
+// Room reflects on this class and its no-arg constructor during App Startup.
+// R8 full mode removed the constructor from build 102.
+fs.appendFileSync(root+'proguard-rules.pro', `
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+`);
+fs.appendFileSync(root+'build.gradle', `
+android {
+  buildTypes {
+    release {
+      proguardFiles file('proguard-rules.pro')
+      if (project.hasProperty('kirishStandalone')) {
+        applicationIdSuffix '.startup104'
+        signingConfig signingConfigs.debug
+      }
+    }
+  }
+}
+`);
