@@ -1,7 +1,7 @@
-name: Kirish Play billing bundle
+name: Kirish startup regression
 on:
   push:
-    branches: [test/kirish-play-billing-20261221]
+    branches: [test/kirish-android-startup-104]
 permissions:
   contents: read
 jobs:
@@ -27,28 +27,24 @@ jobs:
           node prepare-www.mjs
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#1c2846' --splashBackgroundColor '#1c2846'
-          KIRISH_ADS=release node arrow-test/install.mjs
-          grep -Fq '5911179171527526~6269268447' android/app/src/main/AndroidManifest.xml
-          plugin=android/app/src/main/java/com/canart/kirish/RewardArrow.java
-          grep -Fq '5911179171527526/9104828110' "$plugin"
-          grep -Fq '5911179171527526/2431608555' "$plugin"
-          ! grep -Fq '3940256099942544' "$plugin" android/app/src/main/AndroidManifest.xml || exit 1
+          node arrow-test/install.mjs
           npx cap sync android
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           cd android
-          sed -i 's/versionCode 1$/versionCode 103/' app/build.gradle
-          ./gradlew bundleRelease --no-daemon --max-workers=2
-          cp app/build/outputs/bundle/release/app-release.aab ../../Kirish.aab
-          cd ../..
-          unzip -tq Kirish.aab
-          unzip -p Kirish.aab base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/manifest.pb"
-          grep -aFq 'com.canart.kirish' "$RUNNER_TEMP/manifest.pb"
-          ! grep -aFq 'com.canart.kirish.arrowtest' "$RUNNER_TEMP/manifest.pb" || exit 1
-          grep -aFq 'com.android.vending.BILLING' "$RUNNER_TEMP/manifest.pb"
-          echo 'Verified com.canart.kirish and BILLING'
+          sed -i 's/versionCode 1$/versionCode 104/' app/build.gradle
+          grep -q "versionCode 104" app/build.gradle
+          ./gradlew assembleRelease -PkirishStandalone --no-daemon --max-workers=2
+          cp app/build/outputs/apk/release/app-release.apk ../../Kirish-104.apk
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify ../../Kirish-104.apk
+          "$bt/dexdump" ../../Kirish-104.apk | awk '
+            /Class descriptor/ { db = /Landroidx\/work\/impl\/WorkDatabase_Impl;/ }
+            db && /name .*<init>/ { ctor=1; next }
+            ctor && /type/ { if (/\(\)V/) ok=1; ctor=0 }
+            END { exit !ok }'
+          echo "Verified Room constructor"
       - uses: actions/upload-artifact@v4
         with:
-          name: Kirish-103-release-ads-unsigned
-          path: Kirish.aab
+          name: Kirish-104-standalone
+          path: Kirish-104.apk
           retention-days: 7
-          if-no-files-found: error
