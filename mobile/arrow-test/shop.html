@@ -1,0 +1,18 @@
+<section id="goldMarket">
+ <style>
+ #goldMarket{margin:0 0 14px;background:linear-gradient(115deg,#263d60,#153844);padding:12px;border:1px solid #8bdace44;border-radius:20px;color:#fff}
+ #goldWatch{display:block;width:100%;padding:8px 6px;margin:0;font-size:clamp(14px,4vw,17px);min-height:44px;background:#73e4c6;color:#152b3e;box-shadow:0 3px 0 #37867a}
+ #goldWatch:disabled{opacity:.65;box-shadow:none}
+ #goldLeft,#goldInfo,#goldNotice{display:block;font-size:12px;text-align:center;color:#cbdde9;margin-top:7px}
+ #goldNotice{color:#ffe397;font-size:14px}
+ #goldNotice:empty{display:none}
+ #goldTitle{display:block;margin:10px 0 6px;font-weight:600;font-size:16px}
+ #goldCards{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #goldCards>div{background:#142642a8;border:1px solid #9fbcde40;border-radius:13px;display:grid;justify-items:center;gap:4px;padding:9px 1px}
+ #goldCards strong{color:#ffdb80;font-size:16px}
+ #goldCards span{font-size:13px;color:#e2edf5}
+ </style>
+ <button type="button" id="goldWatch"></button>
+ <small id="goldLeft"></small><output id="goldNotice" aria-live="polite"></output>
+ <strong id="goldTitle"></strong><div id="goldCards"></div><small id="goldInfo"></small>
+</section>
