@@ -27,11 +27,16 @@ jobs:
           node prepare-www.mjs
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#1c2846' --splashBackgroundColor '#1c2846'
-          node arrow-test/install.mjs
+          KIRISH_ADS=release node arrow-test/install.mjs
+          grep -Fq '5911179171527526~6269268447' android/app/src/main/AndroidManifest.xml
+          plugin=android/app/src/main/java/com/canart/kirish/RewardArrow.java
+          grep -Fq '5911179171527526/9104828110' "$plugin"
+          grep -Fq '5911179171527526/2431608555' "$plugin"
+          ! grep -Fq '3940256099942544' "$plugin" android/app/src/main/AndroidManifest.xml || exit 1
           npx cap sync android
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           cd android
-          sed -i 's/versionCode 1$/versionCode 102/' app/build.gradle
+          sed -i 's/versionCode 1$/versionCode 103/' app/build.gradle
           ./gradlew bundleRelease --no-daemon --max-workers=2
           cp app/build/outputs/bundle/release/app-release.aab ../../Kirish.aab
           cd ../..
@@ -43,7 +48,7 @@ jobs:
           echo 'Verified com.canart.kirish and BILLING'
       - uses: actions/upload-artifact@v4
         with:
-          name: Kirish-unsigned
+          name: Kirish-103-release-ads-unsigned
           path: Kirish.aab
           retention-days: 7
           if-no-files-found: error

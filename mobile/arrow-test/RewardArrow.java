@@ -12,10 +12,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @CapacitorPlugin(name="RewardArrow")
 public class RewardArrow extends Plugin {
     private final AtomicBoolean busy = new AtomicBoolean();
-    private static final String DEMO = "ca-app-pub-3940256099942544/5224354917";
+    private static final String ARROW_AD = "__ARROW_AD__";
+    private static final String GOLD_AD = "__GOLD_AD__";
 
     @PluginMethod
     public void play(PluginCall call) {
+        String placement = call.getString("placement", "arrow");
+        if (!"gold".equals(placement) && !"arrow".equals(placement)) {call.reject("placement");return;}
+        final String unit = "gold".equals(placement) ? GOLD_AD : ARROW_AD;
         if (!busy.compareAndSet(false, true)) { call.reject("busy"); return; }
         Activity activity = getActivity();
         Handler ui = new Handler(Looper.getMainLooper());
@@ -31,7 +35,7 @@ public class RewardArrow extends Plugin {
             }
             void load() {
                 if (finished) return;
-                RewardedAd.load(activity, DEMO, new AdRequest.Builder().build(), new RewardedAdLoadCallback(){
+                RewardedAd.load(activity, unit, new AdRequest.Builder().build(), new RewardedAdLoadCallback(){
                     @Override public void onAdFailedToLoad(LoadAdError error) { finish(); }
                     @Override public void onAdLoaded(RewardedAd ad) {
                         if (finished) return;
